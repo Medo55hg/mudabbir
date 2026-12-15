@@ -945,10 +945,57 @@
 
     // حساب حالة دورة الفاتورة الشهرية المتكررة بذكاء بناءً على التاريخ الفعلي للجهاز
     function getBillCycleStatus(bill) {
-// ... existing code ... -->
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = Math.min(31, Math.max(1, parseInt(bill.billingDay, 10) || 1));
+
+      const daysInThisMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+      const thisCycleDate = new Date(today.getFullYear(), today.getMonth(), Math.min(day, daysInThisMonth));
+
+      let currentCycleDate;
+      let nextCycleDate;
+
+      if (today >= thisCycleDate) {
+        currentCycleDate = thisCycleDate;
+        const nextM = today.getMonth() + 1;
+        const nextY = nextM > 11 ? today.getFullYear() + 1 : today.getFullYear();
+        const normM = nextM % 12;
+        const daysInNext = new Date(nextY, normM + 1, 0).getDate();
+        nextCycleDate = new Date(nextY, normM, Math.min(day, daysInNext));
+      } else {
+        nextCycleDate = thisCycleDate;
+        const prevM = today.getMonth() - 1;
+        const prevY = prevM < 0 ? today.getFullYear() - 1 : today.getFullYear();
+        const normPrevM = (prevM + 12) % 12;
+        const daysInPrev = new Date(prevY, normPrevM + 1, 0).getDate();
+        currentCycleDate = new Date(prevY, normPrevM, Math.min(day, daysInPrev));
+      }
+
+      const cycleKey = `${currentCycleDate.getFullYear()}-${String(currentCycleDate.getMonth() + 1).padStart(2, '0')}`;
+      const isPaidForCurrentCycle = bill.lastPaidCycle === cycleKey;
+
+      const msPerDay = 1000 * 60 * 60 * 24;
+      const daysUntilNext = Math.max(0, Math.ceil((nextCycleDate - today) / msPerDay));
+      const daysSinceIssued = Math.max(0, Math.floor((today - currentCycleDate) / msPerDay));
+
+      return {
+        isDue: !isPaidForCurrentCycle,
+        cycleKey,
+        daysUntilNext,
+        daysSinceIssued,
+        nextDateFormatted: `${nextCycleDate.getFullYear()}-${String(nextCycleDate.getMonth() + 1).padStart(2, '0')}-${String(nextCycleDate.getDate()).padStart(2, '0')}`
+      };
+    }
+
+    // بيانات تجريبية افتراضية واقعية للمستخدم الجديد
+    function getDefaultDemoData() {
+      const today = new Date();
+      const nextWeek = new Date(today.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const nextMonth = new Date(today.getTime() + 18 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
       return {
         settings: {
-          income: 9500,
+          income: 9540,
           currency: 'ر.س'
         },
         incomes: [
@@ -972,14 +1019,72 @@
           }
         ],
         bills: [
-// ... existing code ... -->
+          {
+            id: 'b1',
+            name: 'فاتورة الإنترنت (الألياف)',
+            category: 'إنترنت واتصالات',
+            amount: 287,
+            billingDay: 25,
+            lastPaidCycle: ''
+          },
+          {
+            id: 'b2',
+            name: 'فاتورة الكهرباء',
+            category: 'كهرباء ومياه',
+            amount: 220,
+            billingDay: 28,
+            lastPaidCycle: ''
+          }
+        ],
+        debts: [
+          {
+            id: 'd1',
+            name: 'قسط السيارة الشهري',
+            category: 'قسط شهري',
+            priority: 'عالية',
+            total: 48000,
+            paid: 18000,
+            monthly: 1500,
+            dueDate: nextWeek
+          },
+          {
+            id: 'd2',
+            name: 'سلفة شخصية',
+            category: 'دين شخصي',
+            priority: 'متوسطة',
+            total: 5000,
+            paid: 2000,
+            monthly: 1000,
+            dueDate: nextMonth
+          }
+        ],
+        savings: [
+          {
+            id: 's1',
+            name: 'صندوق الطوارئ',
+            target: 15000,
+            current: 4500,
+            targetDate: ''
+          },
+          {
+            id: 's2',
+            name: 'هدف السفر والترفيه',
+            target: 6000,
+            current: 1800,
+            targetDate: ''
+          }
+        ]
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (!Array.isArray(parsed.bills)) parsed.bills = [];
-          // ترحيل الدخل القديم تلقائياً إلى قائمة مصادر الدخل المتعددة إن لم تكن موجودة
+          if (!Array.isArray(parsed.debts)) parsed.debts = [];
+          if (!Array.isArray(parsed.savings)) parsed.savings = [];
           if (!Array.isArray(parsed.incomes)) {
             parsed.incomes = parsed.settings?.income > 0
               ? [{ id: 'inc_legacy', name: 'الدخل الأساسي', amount: Number(parsed.settings.income), payDay: 27 }]
@@ -996,7 +1101,131 @@
     }
 
     function saveStateToStorage(state = appState) {
-// ... existing code ... -->
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Error saving localStorage:', e);
+      }
+    }
+
+    let appState = loadState();
+    let currentTab = 'dashboard';
+    let currentDebtsSubTab = 'bills';
+    let currentStrategy = '50-30-20';
+
+    // ==================== دوال مساعدة عامة ====================
+    function formatNum(num) {
+      const n = Number(num) || 0;
+      return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function updateCurrencyLabels() {
+      const curr = appState.settings?.currency || 'ر.س';
+      document.querySelectorAll('.currency-label').forEach(el => {
+        el.textContent = curr;
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = msg;
+      icon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-rose-400'
+        : 'fa-solid fa-circle-check text-emeraldAccent';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openInstallModal() {
+      document.getElementById('modal-install').classList.remove('hidden');
+    }
+
+    // ==================== التنقل بين التبويبات ====================
+    function switchTab(tabName, subTab = null) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+      const targetSec = document.getElementById(`tab-${tabName}`);
+      if (targetSec) targetSec.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('text-neonPurple');
+        btn.classList.add('text-gray-500');
+      });
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      if (activeNav) {
+        activeNav.classList.remove('text-gray-500');
+        activeNav.classList.add('text-neonPurple');
+      }
+
+      if (tabName === 'dashboard') {
+        renderDashboard();
+      } else if (tabName === 'debts') {
+        if (subTab) switchDebtsSubTab(subTab);
+        else {
+          renderBills();
+          renderDebts();
+        }
+      } else if (tabName === 'savings') {
+        renderSavings();
+        renderStrategyContent();
+      } else if (tabName === 'settings') {
+        renderSettings();
+      }
+    }
+
+    function switchDebtsSubTab(sub) {
+      currentDebtsSubTab = sub;
+      const btnBills = document.getElementById('subtab-btn-bills');
+      const btnDebts = document.getElementById('subtab-btn-debts');
+      const viewBills = document.getElementById('subview-bills');
+      const viewDebts = document.getElementById('subview-debts');
+      const addLabel = document.getElementById('btn-add-debt-label');
+
+      if (sub === 'bills') {
+        btnBills.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white flex items-center justify-center gap-1.5';
+        btnDebts.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition text-gray-400 hover:text-white flex items-center justify-center gap-1.5';
+        viewBills.classList.remove('hidden');
+        viewDebts.classList.add('hidden');
+        addLabel.textContent = 'فاتورة شهرية';
+        renderBills();
+      } else {
+        btnDebts.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white flex items-center justify-center gap-1.5';
+        btnBills.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold transition text-gray-400 hover:text-white flex items-center justify-center gap-1.5';
+        viewDebts.classList.remove('hidden');
+        viewBills.classList.add('hidden');
+        addLabel.textContent = 'دين / قسط';
+        renderDebts();
+      }
+    }
+
+    function openAddCurrentSubTab() {
+      if (currentDebtsSubTab === 'bills') {
+        openBillModal();
+      } else {
+        openDebtModal();
+      }
+    }
+
     // ==================== 1. منطق الرئيسية (Dashboard) ====================
     function renderDashboard() {
       updateCurrencyLabels();
@@ -1004,19 +1233,76 @@
       const income = getTotalMonthlyIncome();
 
       // 1. حساب الفواتير الشهرية المستحقة حالياً (غير المسددة لهذه الدورة)
-// ... existing code ... -->
+      const dueBillsList = (appState.bills || []).filter(b => getBillCycleStatus(b).isDue);
+      const dueBillsSum = dueBillsList.reduce((sum, b) => sum + (Number(b.amount) || 0), 0);
+
+      // 2. حساب الأقساط الشهرية للديون النشطة
+      const activeDebtsAll = (appState.debts || []).filter(d => (d.total - d.paid) > 0);
+      const totalDebtRemaining = activeDebtsAll.reduce((sum, d) => sum + Math.max(0, d.total - d.paid), 0);
+      const activeMonthlyInstallments = activeDebtsAll.reduce((sum, d) => sum + (Number(d.monthly) || 0), 0);
+
+      // 3. إجمالي الالتزامات المستحقة هذا الشهر وصافي المتاح
+      const monthlyDue = dueBillsSum + activeMonthlyInstallments;
+      const netBalance = income - monthlyDue;
+
+      // 4. إجمالي المدخر
+      const totalSaved = (appState.savings || []).reduce((sum, s) => sum + (Number(s.current) || 0), 0);
+
+      // تحديث البطاقات العلوية
+      const netEl = document.getElementById('dash-net-balance');
+      netEl.textContent = formatNum(netBalance);
+      netEl.className = netBalance < 0
+        ? 'text-3xl font-black text-rose-400 tracking-tight'
+        : 'text-3xl font-black text-white tracking-tight';
+
+      document.getElementById('dash-income-badge').textContent = formatNum(income);
+      document.getElementById('dash-total-debt').textContent = formatNum(totalDebtRemaining);
+      document.getElementById('dash-monthly-due').textContent = formatNum(monthlyDue);
+      document.getElementById('dash-total-saved').textContent = formatNum(totalSaved);
+
+      // شريط توزيع الدخل
+      const obligationRatio = income > 0 ? Math.min(100, Math.round((monthlyDue / income) * 100)) : 0;
+      const suggestedSavingRatio = income > 0 ? Math.min(100 - obligationRatio, Math.round((totalSaved / Math.max(income * 3, 1)) * 20)) : 0;
+
       document.getElementById('dash-ratio-text').textContent = `${obligationRatio}% مستحق حالياً`;
       document.getElementById('bar-obligations').style.width = `${obligationRatio}%`;
       document.getElementById('bar-savings').style.width = `${suggestedSavingRatio}%`;
+
+      // تحديث شارة عدد الفواتير المستحقة
+      const badgeCount = document.getElementById('badge-due-bills-count');
+      if (badgeCount) badgeCount.textContent = dueBillsList.length;
 
       // عرض مصادر الدخل ومواعيد نزولها في الرئيسية
       renderDashboardIncomes(curr);
 
       // عرض الفواتير الشهرية الصادرة في الرئيسية لسدادها بضغطة واحدة
-// ... existing code ... -->
+      const billsSec = document.getElementById('dash-bills-section');
+      const dueBillsContainer = document.getElementById('dash-due-bills');
+      if (dueBillsList.length > 0) {
+        billsSec.classList.remove('hidden');
+        dueBillsContainer.innerHTML = dueBillsList.map(b => `
+          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2 border-neonPurple/30">
+            <div>
+              <span class="text-xs font-extrabold text-white block">${escapeHtml(b.name)}</span>
+              <span class="text-[11px] text-burntOrange font-semibold block mt-0.5">
+                صدرت يوم ${b.billingDay} • المبلغ: ${formatNum(b.amount)} ${curr}
+              </span>
+            </div>
+            <button onclick="markBillPaid('${b.id}')" class="bg-emeraldAccent hover:bg-emerald-400 text-obsidian text-xs font-extrabold px-3.5 py-2 rounded-xl transition active:scale-95 shrink-0">
+              تم السداد ✓
+            </button>
+          </div>
+        `).join('');
+      } else {
+        billsSec.classList.add('hidden');
+      }
+
+      // التنبيهات الذكية
+      renderSmartAlerts(income, monthlyDue, dueBillsList, curr);
+
       // أهم 2 ديون في الرئيسية
       const topDebtsContainer = document.getElementById('dash-top-debts');
-      const activeDebts = appState.debts.filter(d => (d.total - d.paid) > 0).slice(0, 2);
+      const activeDebts = activeDebtsAll.slice(0, 2);
 
       if (activeDebts.length === 0) {
         topDebtsContainer.innerHTML = `
@@ -1067,7 +1353,6 @@
         return;
       }
 
-      // ترتيب حسب الأقرب نزولاً
       const sorted = incomes.map(inc => ({
         inc,
         payout: getIncomePayoutStatus(inc.payDay)
@@ -1129,7 +1414,292 @@
     }
 
     function renderSmartAlerts(income, monthlyObligations, dueBillsList, curr) {
-// ... existing code ... -->
+      const container = document.getElementById('dash-alerts-list');
+      const alerts = [];
+
+      if (income === 0) {
+        alerts.push({
+          type: 'warn',
+          icon: 'fa-circle-info',
+          text: 'أضف مصادر دخلك الشهرية (الراتب، الضمان، حساب المواطن...) لتظهر لك نسبة الالتزامات وصافي المتاح بدقة.'
+        });
+      } else if (monthlyObligations > income) {
+        alerts.push({
+          type: 'danger',
+          icon: 'fa-triangle-exclamation',
+          text: `تنبيه: التزاماتك المستحقة (${formatNum(monthlyObligations)} ${curr}) تتجاوز إجمالي دخلك الشهري (${formatNum(income)} ${curr}).`
+        });
+      } else {
+        const ratio = Math.round((monthlyObligations / income) * 100);
+        if (ratio <= 35) {
+          alerts.push({
+            type: 'good',
+            icon: 'fa-shield-check',
+            text: `وضعك المالي ممتاز! الالتزامات المستحقة تمثل ${ratio}% فقط من دخلك، ويتبقى لك ${formatNum(income - monthlyObligations)} ${curr}.`
+          });
+        } else {
+          alerts.push({
+            type: 'warn',
+            icon: 'fa-chart-pie',
+            text: `الالتزامات المستحقة تستهلك ${ratio}% من إجمالي دخلك الشهري. حاول تخصيص جزء من المتبقي لصندوق الطوارئ.`
+          });
+        }
+      }
+
+      if (dueBillsList.length > 0) {
+        alerts.push({
+          type: 'warn',
+          icon: 'fa-receipt',
+          text: `لديك ${dueBillsList.length} فاتورة شهرية صادرة بانتظار تأكيد السداد.`
+        });
+      }
+
+      container.innerHTML = alerts.map(a => {
+        const styleMap = {
+          good: 'bg-emeraldAccent/10 border-emeraldAccent/25 text-emeraldAccent',
+          warn: 'bg-burntOrange/10 border-burntOrange/25 text-burntOrange',
+          danger: 'bg-rose-500/10 border-rose-500/25 text-rose-400'
+        };
+        return `
+          <div class="rounded-2xl p-3 border ${styleMap[a.type]} flex items-start gap-2.5 text-xs leading-relaxed">
+            <i class="fa-solid ${a.icon} mt-0.5 shrink-0"></i>
+            <span class="text-gray-200">${a.text}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 2. منطق الفواتير الشهرية والديون ====================
+    function renderBills() {
+      updateCurrencyLabels();
+      const curr = appState.settings.currency;
+      const bills = appState.bills || [];
+
+      let dueTotal = 0;
+      let allTotal = 0;
+
+      bills.forEach(b => {
+        const amt = Number(b.amount) || 0;
+        allTotal += amt;
+        if (getBillCycleStatus(b).isDue) dueTotal += amt;
+      });
+
+      document.getElementById('bills-summary-due').innerHTML = `${formatNum(dueTotal)} <span class="text-xs font-bold text-neonPurple">${curr}</span>`;
+      document.getElementById('bills-summary-total').innerHTML = `${formatNum(allTotal)} <span class="text-xs">${curr}</span>`;
+      document.getElementById('badge-due-bills-count').textContent = bills.filter(b => getBillCycleStatus(b).isDue).length;
+
+      const listEl = document.getElementById('bills-list');
+      if (bills.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 text-center space-y-2">
+            <p class="text-xs text-gray-400">لا توجد فواتير شهرية متكررة مضافة بعد (مثل الإنترنت، الكهرباء، الجوال...)</p>
+            <button onclick="openBillModal()" class="bg-neonPurple text-white text-xs font-bold px-4 py-2 rounded-xl">+ إضافة فاتورة شهرية</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = bills.map(b => {
+        const status = getBillCycleStatus(b);
+        return `
+          <div class="glass-card rounded-3xl p-4 space-y-3 ${status.isDue ? 'border-burntOrange/35' : 'border-emeraldAccent/25'}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="text-sm font-extrabold text-white">${escapeHtml(b.name)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${status.isDue
+                    ? 'bg-burntOrange/15 text-burntOrange border-burntOrange/30'
+                    : 'bg-emeraldAccent/15 text-emeraldAccent border-emeraldAccent/30'}">
+                    ${status.isDue ? 'صادرة بانتظار السداد' : 'مسددة لهذا الشهر ✓'}
+                  </span>
+                </div>
+                <span class="text-[11px] text-gray-400 block mt-1">
+                  ${escapeHtml(b.category)} • تصدر <strong class="text-gray-200">يوم ${b.billingDay}</strong> من كل شهر
+                </span>
+                <span class="text-[11px] ${status.isDue ? 'text-burntOrange' : 'text-emeraldAccent'} block mt-0.5 font-semibold">
+                  ${status.isDue
+                    ? `صدرت منذ ${status.daysSinceIssued} يوم • موعد الإصدار القادم: ${status.nextDateFormatted}`
+                    : `الدورة القادمة بعد ${status.daysUntilNext} يوم (${status.nextDateFormatted})`}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1">
+                <button onclick="openBillModal('${b.id}')" class="w-8 h-8 rounded-xl bg-obsidian text-gray-400 hover:text-white flex items-center justify-center transition">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="deleteBill('${b.id}')" class="w-8 h-8 rounded-xl bg-obsidian text-gray-400 hover:text-rose-400 flex items-center justify-center transition">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <span class="text-[10px] text-gray-400 block">قيمة الفاتورة</span>
+                <span class="text-base font-black text-white">${formatNum(b.amount)} <span class="text-xs text-neonPurple">${curr}</span></span>
+              </div>
+
+              ${status.isDue
+                ? `<button onclick="markBillPaid('${b.id}')" class="bg-emeraldAccent hover:bg-emerald-400 text-obsidian text-xs font-extrabold px-4 py-2.5 rounded-2xl shadow-lg shadow-emeraldAccent/15 transition active:scale-95">
+                    تأكيد السداد ✓
+                  </button>`
+                : `<button onclick="unmarkBillPaid('${b.id}')" class="bg-obsidian hover:bg-cardHover text-gray-400 border border-borderSubtle text-[11px] font-bold px-3 py-2 rounded-xl transition">
+                    تراجع عن السداد
+                  </button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openBillModal(billId = null) {
+      const form = document.getElementById('form-bill');
+      form.reset();
+      document.getElementById('bill-id').value = '';
+      document.getElementById('bill-day').value = 25;
+      document.getElementById('modal-bill-title').textContent = 'إضافة التزام شهري متكرر';
+
+      if (billId) {
+        const b = (appState.bills || []).find(item => item.id === billId);
+        if (b) {
+          document.getElementById('modal-bill-title').textContent = 'تعديل الفاتورة الشهرية';
+          document.getElementById('bill-id').value = b.id;
+          document.getElementById('bill-name').value = b.name;
+          document.getElementById('bill-category').value = b.category;
+          document.getElementById('bill-amount').value = b.amount;
+          document.getElementById('bill-day').value = b.billingDay;
+        }
+      }
+      document.getElementById('modal-bill').classList.remove('hidden');
+    }
+
+    function saveBill(e) {
+      e.preventDefault();
+      const id = document.getElementById('bill-id').value;
+      const name = document.getElementById('bill-name').value.trim();
+      const category = document.getElementById('bill-category').value;
+      const amount = parseFloat(document.getElementById('bill-amount').value) || 0;
+      const billingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('bill-day').value, 10) || 1));
+
+      if (!Array.isArray(appState.bills)) appState.bills = [];
+
+      if (id) {
+        const idx = appState.bills.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          appState.bills[idx] = { ...appState.bills[idx], name, category, amount, billingDay };
+        }
+        showToast('تم تحديث الفاتورة الشهرية');
+      } else {
+        appState.bills.push({
+          id: 'bill_' + Date.now(),
+          name,
+          category,
+          amount,
+          billingDay,
+          lastPaidCycle: ''
+        });
+        showToast('تمت إضافة الفاتورة الشهرية');
+      }
+
+      saveStateToStorage();
+      closeModal('modal-bill');
+      renderBills();
+      renderDashboard();
+    }
+
+    function markBillPaid(billId) {
+      const b = (appState.bills || []).find(item => item.id === billId);
+      if (!b) return;
+      const status = getBillCycleStatus(b);
+      b.lastPaidCycle = status.cycleKey;
+      saveStateToStorage();
+      showToast(`تم تسجيل سداد "${b.name}" لهذه الدورة ✓`);
+      renderBills();
+      renderDashboard();
+    }
+
+    function unmarkBillPaid(billId) {
+      const b = (appState.bills || []).find(item => item.id === billId);
+      if (!b) return;
+      b.lastPaidCycle = '';
+      saveStateToStorage();
+      showToast('تمت إعادة الفاتورة لقائمة الانتظار');
+      renderBills();
+      renderDashboard();
+    }
+
+    function deleteBill(billId) {
+      appState.bills = (appState.bills || []).filter(item => item.id !== billId);
+      saveStateToStorage();
+      showToast('تم حذف الفاتورة الشهرية');
+      renderBills();
+      renderDashboard();
+    }
+
+    // --- الديون والأقساط التراكمية ---
+    function renderDebts() {
+      updateCurrencyLabels();
+      const curr = appState.settings.currency;
+      const sortBy = document.getElementById('debt-sort')?.value || 'priority';
+      const filterBy = document.getElementById('debt-filter')?.value || 'all';
+
+      let list = [...(appState.debts || [])];
+
+      // الملخص الإجمالي
+      const totalAll = list.reduce((s, d) => s + (Number(d.total) || 0), 0);
+      const paidAll = list.reduce((s, d) => s + Math.min(Number(d.total) || 0, Number(d.paid) || 0), 0);
+      const remAll = Math.max(0, totalAll - paidAll);
+      const pctAll = totalAll > 0 ? Math.round((paidAll / totalAll) * 100) : 0;
+
+      document.getElementById('debts-summary-remaining').innerHTML = `${formatNum(remAll)} <span class="text-xs font-bold text-neonPurple">${curr}</span>`;
+      document.getElementById('debts-summary-percent').textContent = `${pctAll}%`;
+
+      // الفلترة
+      if (filterBy === 'active') {
+        list = list.filter(d => (d.total - d.paid) > 0);
+      } else if (filterBy === 'completed') {
+        list = list.filter(d => (d.total - d.paid) <= 0);
+      }
+
+      // الترتيب
+      const prioRank = { 'عالية': 1, 'متوسطة': 2, 'منخفضة': 3 };
+      list.sort((a, b) => {
+        const remA = Math.max(0, a.total - a.paid);
+        const remB = Math.max(0, b.total - b.paid);
+        if (sortBy === 'priority') return (prioRank[a.priority] || 9) - (prioRank[b.priority] || 9);
+        if (sortBy === 'remainingAsc') return remA - remB;
+        if (sortBy === 'remainingDesc') return remB - remA;
+        if (sortBy === 'dueDate') {
+          if (!a.dueDate) return 1;
+          if (!b.dueDate) return -1;
+          return new Date(a.dueDate) - new Date(b.dueDate);
+        }
+        return 0;
+      });
+
+      const container = document.getElementById('debts-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 text-center space-y-2">
+            <p class="text-xs text-gray-400">لا توجد ديون مطابقة للفلتر الحالي.</p>
+            <button onclick="openDebtModal()" class="bg-neonPurple text-white text-xs font-bold px-4 py-2 rounded-xl">+ إضافة دين أو قسط</button>
+          </div>
+        `;
+        return;
+      }
+
+      const badgeColors = {
+        'عالية': 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        'متوسطة': 'bg-burntOrange/15 text-burntOrange border-burntOrange/30',
+        'منخفضة': 'bg-neonPurple/15 text-neonPurple border-neonPurple/30'
+      };
+
+      container.innerHTML = list.map(d => {
+        const rem = Math.max(0, d.total - d.paid);
+        const isDone = rem <= 0;
+        const pct = d.total > 0 ? Math.min(100, Math.round((d.paid / d.total) * 100)) : 100;
+
         return `
           <div class="glass-card rounded-3xl p-4 space-y-3 ${isDone ? 'opacity-70 border-emeraldAccent/30' : ''}">
             <div class="flex items-start justify-between gap-2">
@@ -1141,20 +1711,377 @@
                   </span>
                 </div>
                 <span class="text-[11px] text-gray-400 mt-0.5 block">
-                  ${escapeHtml(d.category)}
+                  ${escapeHtml(d.category)} ${d.monthly > 0 ? `• القسط الشهري: <strong class="text-gray-200">${formatNum(d.monthly)} ${curr}</strong>` : ''}
                 </span>
                 ${!isDone ? getDueDateBadge(d.dueDate) : ''}
               </div>
 
               <div class="flex items-center gap-1">
-// ... existing code ... -->
+                <button onclick="openDebtModal('${d.id}')" class="w-8 h-8 rounded-xl bg-obsidian text-gray-400 hover:text-white flex items-center justify-center transition">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="deleteDebt('${d.id}')" class="w-8 h-8 rounded-xl bg-obsidian text-gray-400 hover:text-rose-400 flex items-center justify-center transition">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-gray-400">المسدد: <strong class="text-emeraldAccent">${formatNum(d.paid)}</strong> من ${formatNum(d.total)} ${curr}</span>
+                <span class="font-extrabold text-white">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-l from-neonPurple to-emeraldAccent rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5">
+              <div>
+                <span class="text-[10px] text-gray-400 block">المتبقي للسداد</span>
+                <span class="text-base font-black ${isDone ? 'text-emeraldAccent' : 'text-white'}">${formatNum(rem)} <span class="text-xs text-neonPurple">${curr}</span></span>
+              </div>
+
+              ${!isDone ? `
+                <button onclick="openPaymentModal('${d.id}')" class="bg-neonPurple hover:bg-purple-500 text-white text-xs font-extrabold px-4 py-2.5 rounded-2xl shadow-lg shadow-neonPurple/20 transition active:scale-95">
+                  تسجيل دفعة
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDebtModal(debtId = null) {
+      const form = document.getElementById('form-debt');
+      form.reset();
+      document.getElementById('debt-id').value = '';
+      document.getElementById('debt-paid').value = 0;
+      document.getElementById('modal-debt-title').textContent = 'إضافة دين أو التزام جديد';
+
+      if (debtId) {
+        const d = (appState.debts || []).find(item => item.id === debtId);
+        if (d) {
+          document.getElementById('modal-debt-title').textContent = 'تعديل بيانات الالتزام';
+          document.getElementById('debt-id').value = d.id;
+          document.getElementById('debt-name').value = d.name;
+          document.getElementById('debt-category').value = d.category;
+          document.getElementById('debt-priority').value = d.priority;
+          document.getElementById('debt-total').value = d.total;
+          document.getElementById('debt-paid').value = d.paid;
+          document.getElementById('debt-monthly').value = d.monthly || '';
+          document.getElementById('debt-due').value = d.dueDate || '';
+        }
+      }
+      document.getElementById('modal-debt').classList.remove('hidden');
+    }
+
+    function saveDebt(e) {
+      e.preventDefault();
+      const id = document.getElementById('debt-id').value;
+      const name = document.getElementById('debt-name').value.trim();
+      const category = document.getElementById('debt-category').value;
+      const priority = document.getElementById('debt-priority').value;
+      const total = parseFloat(document.getElementById('debt-total').value) || 0;
+      const paid = Math.min(total, parseFloat(document.getElementById('debt-paid').value) || 0);
+      const monthly = parseFloat(document.getElementById('debt-monthly').value) || 0;
+      const dueDate = document.getElementById('debt-due').value;
+
+      if (!Array.isArray(appState.debts)) appState.debts = [];
+
+      if (id) {
+        const idx = appState.debts.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          appState.debts[idx] = { id, name, category, priority, total, paid, monthly, dueDate };
+        }
+        showToast('تم تحديث الالتزام بنجاح');
+      } else {
+        appState.debts.push({
+          id: 'debt_' + Date.now(),
+          name,
+          category,
+          priority,
+          total,
+          paid,
+          monthly,
+          dueDate
+        });
+        showToast('تمت إضافة الالتزام بنجاح');
+      }
+
+      saveStateToStorage();
+      closeModal('modal-debt');
+      renderDebts();
+      renderDashboard();
+    }
+
+    function deleteDebt(debtId) {
+      appState.debts = (appState.debts || []).filter(item => item.id !== debtId);
+      saveStateToStorage();
+      showToast('تم حذف الالتزام');
+      renderDebts();
+      renderDashboard();
+    }
+
+    function openPaymentModal(debtId) {
+      const d = (appState.debts || []).find(item => item.id === debtId);
+      if (!d) return;
+      const curr = appState.settings.currency;
+      const rem = Math.max(0, d.total - d.paid);
+
+      document.getElementById('pay-debt-id').value = d.id;
+      document.getElementById('pay-debt-title').textContent = d.name;
+      document.getElementById('pay-remaining-display').textContent = `${formatNum(rem)} ${curr}`;
+      document.getElementById('pay-amount').value = d.monthly > 0 ? Math.min(rem, d.monthly) : rem;
+
+      const btnMonthly = document.getElementById('btn-fill-monthly');
+      if (d.monthly > 0) {
+        btnMonthly.classList.remove('hidden');
+        btnMonthly.dataset.val = Math.min(rem, d.monthly);
+      } else {
+        btnMonthly.classList.add('hidden');
+      }
+      btnMonthly.dataset.rem = rem;
+
+      document.getElementById('modal-payment').classList.remove('hidden');
+    }
+
+    function fillMonthlyPayment() {
+      const btn = document.getElementById('btn-fill-monthly');
+      document.getElementById('pay-amount').value = btn.dataset.val || 0;
+    }
+
+    function fillFullPayment() {
+      const btn = document.getElementById('btn-fill-monthly');
+      document.getElementById('pay-amount').value = btn.dataset.rem || 0;
+    }
+
+    function submitPayment(e) {
+      e.preventDefault();
+      const debtId = document.getElementById('pay-debt-id').value;
+      const amount = parseFloat(document.getElementById('pay-amount').value) || 0;
+      const d = (appState.debts || []).find(item => item.id === debtId);
+      if (!d || amount <= 0) return;
+
+      d.paid = Math.min(d.total, (Number(d.paid) || 0) + amount);
+      saveStateToStorage();
+      closeModal('modal-payment');
+      showToast(d.paid >= d.total ? `مبارك! تم سداد "${d.name}" بالكامل 🎉` : 'تم تسجيل الدفعة بنجاح ✓');
+      renderDebts();
+      renderDashboard();
+    }
+
+    // ==================== 3. منطق الادخار والخطط الذكية ====================
+    function renderSavings() {
+      updateCurrencyLabels();
+      const curr = appState.settings.currency;
+      const list = appState.savings || [];
+      const container = document.getElementById('savings-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 text-center space-y-2">
+            <p class="text-xs text-gray-400">ابدأ بإنشاء أول هدف ادخاري لك (مثل صندوق الطوارئ).</p>
+            <button onclick="openSavingModal()" class="bg-emeraldAccent text-obsidian text-xs font-extrabold px-4 py-2 rounded-xl">+ هدف جديد</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(s => {
+        const pct = s.target > 0 ? Math.min(100, Math.round((s.current / s.target) * 100)) : 100;
+        const done = s.current >= s.target;
+        return `
+          <div class="glass-card rounded-3xl p-4 space-y-3 ${done ? 'border-emeraldAccent/40' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                  <span>${escapeHtml(s.name)}</span>
+                  ${done ? '<span class="text-[10px] bg-emeraldAccent/15 text-emeraldAccent px-2 py-0.5 rounded-full">مكتمل 🎉</span>' : ''}
+                </h3>
+                <span class="text-[11px] text-gray-400 block mt-0.5">
+                  الهدف: <strong class="text-gray-200">${formatNum(s.target)} ${curr}</strong> ${s.targetDate ? `• التاريخ: ${s.targetDate}` : ''}
+                </span>
+              </div>
+              <button onclick="deleteSaving('${s.id}')" class="w-8 h-8 rounded-xl bg-obsidian text-gray-400 hover:text-rose-400 flex items-center justify-center transition">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-emeraldAccent font-extrabold">${formatNum(s.current)} ${curr}</span>
+                <span class="text-gray-300 font-bold">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden">
+                <div class="h-full bg-emeraldAccent rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+            </div>
+
+            <button onclick="openAddSavingModal('${s.id}')" class="w-full bg-emeraldAccent/15 hover:bg-emeraldAccent/25 text-emeraldAccent border border-emeraldAccent/30 text-xs font-extrabold py-2.5 rounded-2xl transition active:scale-95">
+              + إضافة مبلغ للهدف
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSavingModal() {
+      document.getElementById('saving-name').value = '';
+      document.getElementById('saving-target').value = '';
+      document.getElementById('saving-current').value = 0;
+      document.getElementById('saving-date').value = '';
+      document.getElementById('modal-saving').classList.remove('hidden');
+    }
+
+    function saveSavingGoal(e) {
+      e.preventDefault();
+      const name = document.getElementById('saving-name').value.trim();
+      const target = parseFloat(document.getElementById('saving-target').value) || 0;
+      const current = parseFloat(document.getElementById('saving-current').value) || 0;
+      const targetDate = document.getElementById('saving-date').value;
+
+      if (!Array.isArray(appState.savings)) appState.savings = [];
+      appState.savings.push({
+        id: 'sav_' + Date.now(),
+        name,
+        target,
+        current,
+        targetDate
+      });
+
+      saveStateToStorage();
+      closeModal('modal-saving');
+      showToast('تم إنشاء الهدف الادخاري ✓');
+      renderSavings();
+      renderDashboard();
+    }
+
+    function openAddSavingModal(id) {
+      const s = (appState.savings || []).find(item => item.id === id);
+      if (!s) return;
+      document.getElementById('add-saving-id').value = s.id;
+      document.getElementById('add-saving-title').textContent = s.name;
+      document.getElementById('add-saving-amount').value = '';
+      document.getElementById('modal-add-saving').classList.remove('hidden');
+    }
+
+    function submitAddSaving(e) {
+      e.preventDefault();
+      const id = document.getElementById('add-saving-id').value;
+      const amt = parseFloat(document.getElementById('add-saving-amount').value) || 0;
+      const s = (appState.savings || []).find(item => item.id === id);
+      if (!s || amt <= 0) return;
+
+      s.current = (Number(s.current) || 0) + amt;
+      saveStateToStorage();
+      closeModal('modal-add-saving');
+      showToast('تمت إضافة المبلغ لمدخراتك 🎉');
+      renderSavings();
+      renderDashboard();
+    }
+
+    function deleteSaving(id) {
+      appState.savings = (appState.savings || []).filter(item => item.id !== id);
+      saveStateToStorage();
+      showToast('تم حذف هدف الادخار');
+      renderSavings();
+      renderDashboard();
+    }
+
+    function selectStrategy(strat) {
+      currentStrategy = strat;
+      document.querySelectorAll('.strat-btn').forEach(btn => {
+        btn.className = 'strat-btn py-2 px-2 rounded-xl text-xs font-bold transition text-gray-400 hover:text-white';
+      });
+      const activeBtn = document.getElementById(`btn-strat-${strat}`);
+      if (activeBtn) {
+        activeBtn.className = 'strat-btn py-2 px-2 rounded-xl text-xs font-bold transition bg-neonPurple text-white';
+      }
+      renderStrategyContent();
+    }
+
     function renderStrategyContent() {
       const container = document.getElementById('strategy-content');
       const curr = appState.settings.currency;
       const income = getTotalMonthlyIncome();
 
       if (currentStrategy === '50-30-20') {
-// ... existing code ... -->
+        const needs = Math.round(income * 0.5);
+        const wants = Math.round(income * 0.3);
+        const save = Math.round(income * 0.2);
+
+        container.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <p class="text-gray-300 leading-relaxed">
+              توزيع دخلك الشهري البالغ <strong class="text-emeraldAccent">${formatNum(income)} ${curr}</strong> وفق القاعدة العالمية المتوازنة:
+            </p>
+            <div class="space-y-2">
+              <div class="bg-obsidian p-3 rounded-2xl flex justify-between items-center border border-borderSubtle">
+                <span class="text-gray-300 font-bold">50% أساسيات والتزامات</span>
+                <span class="font-black text-white">${formatNum(needs)} ${curr}</span>
+              </div>
+              <div class="bg-obsidian p-3 rounded-2xl flex justify-between items-center border border-borderSubtle">
+                <span class="text-gray-300 font-bold">30% مصاريف شخصية وترفيه</span>
+                <span class="font-black text-burntOrange">${formatNum(wants)} ${curr}</span>
+              </div>
+              <div class="bg-obsidian p-3 rounded-2xl flex justify-between items-center border border-emeraldAccent/30">
+                <span class="text-emeraldAccent font-bold">20% ادخار وسداد إضافي</span>
+                <span class="font-black text-emeraldAccent">${formatNum(save)} ${curr}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentStrategy === 'payoff') {
+        const activeDebts = (appState.debts || [])
+          .filter(d => (d.total - d.paid) > 0)
+          .sort((a, b) => (a.total - a.paid) - (b.total - b.paid));
+
+        if (activeDebts.length === 0) {
+          container.innerHTML = `<p class="text-xs text-emeraldAccent text-center py-2">🎉 ممتاز! ليس لديك ديون نشطة حالياً، وجّه كامل فائضك للادخار.</p>`;
+          return;
+        }
+
+        const smallest = activeDebts[0];
+        const rem = Math.max(0, smallest.total - smallest.paid);
+        container.innerHTML = `
+          <div class="space-y-2.5 text-xs">
+            <h4 class="font-extrabold text-neonPurple">طريقة كرة الثلج (Debt Snowball)</h4>
+            <p class="text-gray-300 leading-relaxed">
+              ركّز أي فائض شهري على إنهاء أصغر دين أولاً لتشعر بالإنجاز السريع وتُحرر قسطه للديون التالية:
+            </p>
+            <div class="bg-obsidian p-3.5 rounded-2xl border border-neonPurple/30">
+              <span class="text-[11px] text-gray-400 block">الهدف الأول المقترح للإغلاق:</span>
+              <span class="text-sm font-extrabold text-white block mt-0.5">${escapeHtml(smallest.name)}</span>
+              <span class="text-xs text-emeraldAccent font-bold block mt-1">المتبقي لإغلاقه نهائياً: ${formatNum(rem)} ${curr}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const weekly = Math.max(50, Math.round((income * 0.15) / 4));
+        const yearly = weekly * 52;
+        container.innerHTML = `
+          <div class="space-y-2.5 text-xs">
+            <h4 class="font-extrabold text-emeraldAccent">تحدي الادخار الأسبوعي التلقائي</h4>
+            <p class="text-gray-300 leading-relaxed">
+              اقتطع مبلغاً ثابتاً كل أسبوع فور نزول الدخل بدون أن تشعر بضغط مالي:
+            </p>
+            <div class="bg-obsidian p-3.5 rounded-2xl border border-emeraldAccent/30 flex justify-between items-center">
+              <div>
+                <span class="text-[11px] text-gray-400 block">المبلغ الأسبوعي المقترح</span>
+                <span class="text-base font-black text-white">${formatNum(weekly)} ${curr}</span>
+              </div>
+              <div class="text-left">
+                <span class="text-[11px] text-gray-400 block">الحصيلة خلال سنة</span>
+                <span class="text-base font-black text-emeraldAccent">${formatNum(yearly)} ${curr}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
     // ==================== 4. منطق الإعدادات ومصادر الدخل المتعددة ====================
     function renderSettings() {
       updateCurrencyLabels();
@@ -1278,7 +2205,87 @@
     }
 
     function exportJSON() {
-// ... existing code ... -->
+      try {
+        const dataStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mudabbir-backup-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير النسخة الاحتياطية');
+      } catch (e) {
+        showToast('تعذر التصدير', true);
+      }
+    }
+
+    function copyBackupCode() {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = JSON.stringify(appState);
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('تم نسخ بياناتك إلى الحافظة ✓');
+      } catch (e) {
+        showToast('تعذر النسخ', true);
+      }
+    }
+
+    function importJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && typeof imported === 'object' && imported.settings) {
+            appState = imported;
+            if (!Array.isArray(appState.incomes)) appState.incomes = [];
+            if (!Array.isArray(appState.bills)) appState.bills = [];
+            if (!Array.isArray(appState.debts)) appState.debts = [];
+            if (!Array.isArray(appState.savings)) appState.savings = [];
+            saveStateToStorage();
+            renderSettings();
+            renderDashboard();
+            showToast('تم استيراد البيانات بنجاح 🎉');
+          } else {
+            showToast('ملف النسخة الاحتياطية غير صالح', true);
+          }
+        } catch (err) {
+          showToast('خطأ في قراءة الملف', true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmAction(type) {
+      const modal = document.getElementById('modal-confirm');
+      const title = document.getElementById('confirm-title');
+      const desc = document.getElementById('confirm-desc');
+      const yesBtn = document.getElementById('confirm-yes-btn');
+
+      if (type === 'demo') {
+        title.textContent = 'استعادة البيانات التجريبية؟';
+        desc.textContent = 'سيتم استبدال بياناتك الحالية بأمثلة توضيحية للراتب والضمان وحساب المواطن والديون.';
+        yesBtn.className = 'bg-burntOrange text-obsidian font-bold text-xs py-3 rounded-2xl';
+        yesBtn.onclick = () => {
+          appState = getDefaultDemoData();
+          saveStateToStorage();
+          closeModal('modal-confirm');
+          renderSettings();
+          renderDashboard();
+          showToast('تمت استعادة البيانات التجريبية');
+        };
+      } else {
+        title.textContent = 'مسح كل البيانات؟';
+        desc.textContent = 'سيتم تصفير جميع مصادر الدخل والفواتير والديون والأهداف لتبدأ من الصفر.';
+        yesBtn.className = 'bg-rose-500 text-white font-bold text-xs py-3 rounded-2xl';
         yesBtn.onclick = () => {
           appState = {
             settings: { income: 0, currency: appState.settings.currency || 'ر.س' },
@@ -1297,4 +2304,55 @@
 
       modal.classList.remove('hidden');
     }
-// ... existing code ... -->
+
+    // ==================== توليد أيقونة مخصصة عالية الدقة للآيفون والمتصفح ====================
+    function generateCustomAppIcons() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // خلفية متدرجة فاخرة
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#1E1B4B');
+        grad.addColorStop(0.5, '#4C1D95');
+        grad.addColorStop(1, '#0F172A');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // دائرة توهج خفيفة
+        ctx.beginPath();
+        ctx.arc(256, 230, 145, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.22)';
+        ctx.fill();
+
+        // نص الأيقونة
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 115px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('مُدبّر', 256, 245);
+
+        // شريط سفلي أخضر
+        ctx.fillStyle = '#10B981';
+        ctx.fillRect(156, 345, 200, 12);
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const appleIcon = document.getElementById('apple-touch-icon-link');
+        const favIcon = document.getElementById('favicon-link');
+        if (appleIcon) appleIcon.href = dataUrl;
+        if (favIcon) favIcon.href = dataUrl;
+      } catch (e) {
+        console.warn('Icon generation skipped:', e);
+      }
+    }
+
+    // ==================== تشغيل التطبيق عند التحميل ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      generateCustomAppIcons();
+      renderDashboard();
+    });
+  </script>
+</body>
+</html>
