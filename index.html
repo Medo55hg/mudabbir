@@ -979,6 +979,27 @@
     </div>
   </div>
 
+  <!-- 6. نافذة تأكيد الإجراءات الحساسة (مسح البيانات / مسح السجل) -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card w-full max-w-sm rounded-3xl border border-borderSubtle p-5 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto">
+        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h3 id="confirm-title" class="text-base font-extrabold text-white">تأكيد الإجراء</h3>
+        <p id="confirm-desc" class="text-xs text-gray-400 leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeModal('modal-confirm')" class="bg-obsidian hover:bg-cardHover text-gray-300 font-bold text-xs py-3 rounded-2xl border border-borderSubtle">
+          إلغاء
+        </button>
+        <button id="confirm-yes-btn" class="bg-rose-500 text-white font-bold text-xs py-3 rounded-2xl">
+          نعم، تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- إشعار عائم (Toast Notification) -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-card border border-neonPurple/40 text-white px-4 py-2.5 rounded-2xl shadow-2xl flex items-center gap-2 text-xs font-bold transition-all">
     <i id="toast-icon" class="fa-solid fa-circle-check text-emeraldAccent"></i>
@@ -1138,6 +1159,47 @@
     let currentDebtsSubTab = 'bills';
     let currentStrategy = '50-30-20';
     let currentHistoryFilter = 'all';
+
+    // ==================== التنقل بين التبويبات الرئيسية ====================
+    function switchTab(tabName, subTab = null) {
+      currentTab = tabName;
+
+      // إخفاء جميع التبويبات وإظهار التبويب المطلوب
+      document.querySelectorAll('.tab-content').forEach(sec => {
+        sec.classList.add('hidden');
+      });
+      const activeSection = document.getElementById(`tab-${tabName}`);
+      if (activeSection) {
+        activeSection.classList.remove('hidden');
+      }
+
+      // تحديث ألوان أزرار شريط التنقل السفلي
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('text-neonPurple');
+        btn.classList.add('text-gray-500');
+      });
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      if (activeNav) {
+        activeNav.classList.remove('text-gray-500');
+        activeNav.classList.add('text-neonPurple');
+      }
+
+      // تحديث محتوى التبويب المفتوح
+      if (tabName === 'dashboard') {
+        renderDashboard();
+      } else if (tabName === 'debts') {
+        switchDebtsSubTab(subTab || currentDebtsSubTab);
+      } else if (tabName === 'history') {
+        renderHistory();
+      } else if (tabName === 'savings') {
+        renderSavings();
+        renderStrategyContent();
+      } else if (tabName === 'settings') {
+        renderSettings();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     // ==================== دوال مساعدة عامة ====================
     function formatNum(num) {
