@@ -411,7 +411,44 @@
 
     </section>
 
-    <!-- ==================== 4. تبويب الإعدادات والنسخ الاحتياطي (Settings) ==================== -->
+    <!-- ==================== 4. تبويب السجل (Payment & Activity History) ==================== -->
+    <section id="tab-history" class="tab-content hidden tab-fade space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">سجل العمليات والسداد</h2>
+          <p class="text-xs text-gray-400">توثيق تلقائي لآخر عمليات السداد والادخار</p>
+        </div>
+        <button onclick="confirmClearHistory()" id="btn-clear-history" class="hidden bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold px-3 py-2 rounded-xl transition active:scale-95">
+          مسح السجل
+        </button>
+      </div>
+
+      <!-- ملخص السجل -->
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <span class="text-xs text-gray-400 block">إجمالي المبالغ المسددة بالسجل</span>
+          <span id="history-total-paid" class="text-xl font-black text-emeraldAccent">0 <span class="currency-label text-xs font-bold">ر.س</span></span>
+        </div>
+        <div class="text-left">
+          <span class="text-xs text-gray-400 block">عدد العمليات</span>
+          <span id="history-total-count" class="text-lg font-extrabold text-white">0</span>
+        </div>
+      </div>
+
+      <!-- فلتر السجل -->
+      <div class="grid grid-cols-3 gap-1.5 bg-card p-1.5 rounded-2xl border border-borderSubtle">
+        <button onclick="setHistoryFilter('all')" id="hist-filter-all" class="py-2 px-2 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white">الكل</button>
+        <button onclick="setHistoryFilter('payment')" id="hist-filter-payment" class="py-2 px-2 rounded-xl text-xs font-extrabold transition text-gray-400 hover:text-white">السداد</button>
+        <button onclick="setHistoryFilter('saving')" id="hist-filter-saving" class="py-2 px-2 rounded-xl text-xs font-extrabold transition text-gray-400 hover:text-white">الادخار</button>
+      </div>
+
+      <!-- قائمة العمليات -->
+      <div id="history-list" class="space-y-2.5">
+        <!-- يتم تعبئتها ديناميكياً -->
+      </div>
+    </section>
+
+    <!-- ==================== 5. تبويب الإعدادات والنسخ الاحتياطي (Settings) ==================== -->
     <section id="tab-settings" class="tab-content hidden tab-fade space-y-4">
       <div>
         <h2 class="text-lg font-extrabold text-white">الإعدادات ومصادر الدخل</h2>
@@ -505,12 +542,8 @@
           <i class="fa-solid fa-chevron-left text-gray-500"></i>
         </button>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button onclick="confirmAction('demo')" class="bg-burntOrange/10 hover:bg-burntOrange/20 border border-burntOrange/30 text-burntOrange text-xs font-bold py-3 px-3 rounded-2xl transition active:scale-95">
-            استعادة بيانات تجريبية
-          </button>
-
-          <button onclick="confirmAction('clear')" class="bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold py-3 px-3 rounded-2xl transition active:scale-95">
+        <div class="pt-1">
+          <button onclick="confirmAction('clear')" class="w-full bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold py-3 px-3 rounded-2xl transition active:scale-95">
             مسح كل البيانات (بدء جديد)
           </button>
         </div>
@@ -521,26 +554,31 @@
   </main>
 
   <!-- ==================== شريط التنقل السفلي (Bottom Navigation) ==================== -->
-  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle/80 px-2 pt-2">
-    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-40 border-t border-borderSubtle/80 px-1.5 pt-2">
+    <div class="max-w-lg mx-auto grid grid-cols-5 gap-1">
       <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl text-neonPurple transition">
-        <i class="fa-solid fa-house text-lg mb-1"></i>
-        <span class="text-[11px] font-bold">الرئيسية</span>
+        <i class="fa-solid fa-house text-base mb-1"></i>
+        <span class="text-[10px] font-bold">الرئيسية</span>
       </button>
 
       <button onclick="switchTab('debts')" id="nav-debts" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-500 hover:text-gray-300 transition relative">
-        <i class="fa-solid fa-hand-holding-dollar text-lg mb-1"></i>
-        <span class="text-[11px] font-bold">الالتزامات</span>
+        <i class="fa-solid fa-hand-holding-dollar text-base mb-1"></i>
+        <span class="text-[10px] font-bold">الالتزامات</span>
+      </button>
+
+      <button onclick="switchTab('history')" id="nav-history" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-500 hover:text-gray-300 transition">
+        <i class="fa-solid fa-clock-rotate-left text-base mb-1"></i>
+        <span class="text-[10px] font-bold">السجل</span>
       </button>
 
       <button onclick="switchTab('savings')" id="nav-savings" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-500 hover:text-gray-300 transition">
-        <i class="fa-solid fa-seedling text-lg mb-1"></i>
-        <span class="text-[11px] font-bold">الادخار</span>
+        <i class="fa-solid fa-seedling text-base mb-1"></i>
+        <span class="text-[10px] font-bold">الادخار</span>
       </button>
 
       <button onclick="switchTab('settings')" id="nav-settings" class="nav-item flex flex-col items-center justify-center py-1.5 rounded-2xl text-gray-500 hover:text-gray-300 transition">
-        <i class="fa-solid fa-gear text-lg mb-1"></i>
-        <span class="text-[11px] font-bold">الإعدادات</span>
+        <i class="fa-solid fa-gear text-base mb-1"></i>
+        <span class="text-[10px] font-bold">الإعدادات</span>
       </button>
     </div>
   </nav>
@@ -987,93 +1025,18 @@
       };
     }
 
-    // بيانات تجريبية افتراضية واقعية للمستخدم الجديد
-    function getDefaultDemoData() {
-      const today = new Date();
-      const nextWeek = new Date(today.getTime() + 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-      const nextMonth = new Date(today.getTime() + 18 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-
+    // حالة البداية النظيفة لأي مستخدم جديد (بدون بيانات تجريبية)
+    function getEmptyInitialState() {
       return {
         settings: {
-          income: 9540,
+          income: 0,
           currency: 'ر.س'
         },
-        incomes: [
-          {
-            id: 'inc1',
-            name: 'الراتب الأساسي',
-            amount: 7500,
-            payDay: 27
-          },
-          {
-            id: 'inc2',
-            name: 'الضمان الاجتماعي',
-            amount: 1320,
-            payDay: 1
-          },
-          {
-            id: 'inc3',
-            name: 'حساب المواطن',
-            amount: 720,
-            payDay: 10
-          }
-        ],
-        bills: [
-          {
-            id: 'b1',
-            name: 'فاتورة الإنترنت (الألياف)',
-            category: 'إنترنت واتصالات',
-            amount: 287,
-            billingDay: 25,
-            lastPaidCycle: ''
-          },
-          {
-            id: 'b2',
-            name: 'فاتورة الكهرباء',
-            category: 'كهرباء ومياه',
-            amount: 220,
-            billingDay: 28,
-            lastPaidCycle: ''
-          }
-        ],
-        debts: [
-          {
-            id: 'd1',
-            name: 'قسط السيارة الشهري',
-            category: 'قسط شهري',
-            priority: 'عالية',
-            total: 48000,
-            paid: 18000,
-            monthly: 1500,
-            dueDate: nextWeek
-          },
-          {
-            id: 'd2',
-            name: 'سلفة شخصية',
-            category: 'دين شخصي',
-            priority: 'متوسطة',
-            total: 5000,
-            paid: 2000,
-            monthly: 1000,
-            dueDate: nextMonth
-          }
-        ],
-        savings: [
-          {
-            id: 's1',
-            name: 'صندوق الطوارئ',
-            target: 15000,
-            current: 4500,
-            targetDate: ''
-          },
-          {
-            id: 's2',
-            name: 'هدف السفر والترفيه',
-            target: 6000,
-            current: 1800,
-            targetDate: ''
-          }
-        ]
+        incomes: [],
+        bills: [],
+        debts: [],
+        savings: [],
+        history: []
       };
     }
 
@@ -1085,6 +1048,7 @@
           if (!Array.isArray(parsed.bills)) parsed.bills = [];
           if (!Array.isArray(parsed.debts)) parsed.debts = [];
           if (!Array.isArray(parsed.savings)) parsed.savings = [];
+          if (!Array.isArray(parsed.history)) parsed.history = [];
           if (!Array.isArray(parsed.incomes)) {
             parsed.incomes = parsed.settings?.income > 0
               ? [{ id: 'inc_legacy', name: 'الدخل الأساسي', amount: Number(parsed.settings.income), payDay: 27 }]
@@ -1095,9 +1059,9 @@
       } catch (e) {
         console.error('Error loading localStorage:', e);
       }
-      const demo = getDefaultDemoData();
-      saveStateToStorage(demo);
-      return demo;
+      const emptyState = getEmptyInitialState();
+      saveStateToStorage(emptyState);
+      return emptyState;
     }
 
     function saveStateToStorage(state = appState) {
@@ -1108,10 +1072,29 @@
       }
     }
 
+    // تسجيل عملية جديدة في السجل تلقائياً
+    function logHistoryActivity(type, title, amount, note = '') {
+      if (!Array.isArray(appState.history)) appState.history = [];
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      appState.history.unshift({
+        id: 'hist_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type, // 'bill' | 'debt' | 'saving'
+        title,
+        amount: Number(amount) || 0,
+        note,
+        date: dateStr,
+        time: timeStr
+      });
+    }
+
     let appState = loadState();
     let currentTab = 'dashboard';
     let currentDebtsSubTab = 'bills';
     let currentStrategy = '50-30-20';
+    let currentHistoryFilter = 'all';
 
     // ==================== دوال مساعدة عامة ====================
     function formatNum(num) {
@@ -1185,6 +1168,8 @@
           renderBills();
           renderDebts();
         }
+      } else if (tabName === 'history') {
+        renderHistory();
       } else if (tabName === 'savings') {
         renderSavings();
         renderStrategyContent();
@@ -1613,8 +1598,9 @@
       if (!b) return;
       const status = getBillCycleStatus(b);
       b.lastPaidCycle = status.cycleKey;
+      logHistoryActivity('bill', b.name, b.amount, `سداد فاتورة شهرية (${b.category})`);
       saveStateToStorage();
-      showToast(`تم تسجيل سداد "${b.name}" لهذه الدورة ✓`);
+      showToast(`تم تسجيل سداد "${b.name}" في السجل ✓`);
       renderBills();
       renderDashboard();
     }
@@ -1865,9 +1851,11 @@
       if (!d || amount <= 0) return;
 
       d.paid = Math.min(d.total, (Number(d.paid) || 0) + amount);
+      const isCompleted = d.paid >= d.total;
+      logHistoryActivity('debt', d.name, amount, isCompleted ? 'سداد دفعة نهائية وإغلاق الدين بالكامل' : 'دفعة سداد جزئية');
       saveStateToStorage();
       closeModal('modal-payment');
-      showToast(d.paid >= d.total ? `مبارك! تم سداد "${d.name}" بالكامل 🎉` : 'تم تسجيل الدفعة بنجاح ✓');
+      showToast(isCompleted ? `مبارك! تم سداد "${d.name}" بالكامل 🎉` : 'تم تسجيل الدفعة في السجل ✓');
       renderDebts();
       renderDashboard();
     }
@@ -1975,6 +1963,7 @@
       if (!s || amt <= 0) return;
 
       s.current = (Number(s.current) || 0) + amt;
+      logHistoryActivity('saving', s.name, amt, 'إيداع في هدف ادخاري');
       saveStateToStorage();
       closeModal('modal-add-saving');
       showToast('تمت إضافة المبلغ لمدخراتك 🎉');
@@ -2000,6 +1989,120 @@
         activeBtn.className = 'strat-btn py-2 px-2 rounded-xl text-xs font-bold transition bg-neonPurple text-white';
       }
       renderStrategyContent();
+    }
+
+    // ==================== 4. منطق تبويب السجل (History) ====================
+    function setHistoryFilter(filter) {
+      currentHistoryFilter = filter;
+      ['all', 'payment', 'saving'].forEach(f => {
+        const btn = document.getElementById(`hist-filter-${f}`);
+        if (btn) {
+          btn.className = f === filter
+            ? 'py-2 px-2 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white'
+            : 'py-2 px-2 rounded-xl text-xs font-extrabold transition text-gray-400 hover:text-white';
+        }
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      updateCurrencyLabels();
+      const curr = appState.settings.currency || 'ر.س';
+      const allHistory = appState.history || [];
+
+      const clearBtn = document.getElementById('btn-clear-history');
+      if (clearBtn) {
+        if (allHistory.length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+
+      const paidItems = allHistory.filter(h => h.type === 'bill' || h.type === 'debt');
+      const totalPaidSum = paidItems.reduce((sum, h) => sum + (Number(h.amount) || 0), 0);
+
+      document.getElementById('history-total-paid').innerHTML = `${formatNum(totalPaidSum)} <span class="text-xs font-bold">${curr}</span>`;
+      document.getElementById('history-total-count').textContent = allHistory.length;
+
+      let filtered = allHistory;
+      if (currentHistoryFilter === 'payment') {
+        filtered = allHistory.filter(h => h.type === 'bill' || h.type === 'debt');
+      } else if (currentHistoryFilter === 'saving') {
+        filtered = allHistory.filter(h => h.type === 'saving');
+      }
+
+      const container = document.getElementById('history-list');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 text-center space-y-2">
+            <div class="w-10 h-10 rounded-2xl bg-neonPurple/15 text-neonPurple flex items-center justify-center mx-auto">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </div>
+            <p class="text-xs text-gray-400">لا توجد عمليات مسجلة في هذا القسم حتى الآن.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const typeMeta = {
+        bill: { label: 'فاتورة شهرية', badge: 'bg-neonPurple/15 text-neonPurple border-neonPurple/30', icon: 'fa-receipt' },
+        debt: { label: 'سداد دين/قسط', badge: 'bg-burntOrange/15 text-burntOrange border-burntOrange/30', icon: 'fa-hand-holding-dollar' },
+        saving: { label: 'إيداع ادخاري', badge: 'bg-emeraldAccent/15 text-emeraldAccent border-emeraldAccent/30', icon: 'fa-seedling' }
+      };
+
+      container.innerHTML = filtered.map(item => {
+        const meta = typeMeta[item.type] || typeMeta.debt;
+        return `
+          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl ${meta.badge} border flex items-center justify-center shrink-0 mt-0.5">
+                <i class="fa-solid ${meta.icon} text-xs"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-extrabold text-white">${escapeHtml(item.title)}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${meta.badge}">${meta.label}</span>
+                </div>
+                ${item.note ? `<span class="text-[11px] text-gray-400 block mt-0.5">${escapeHtml(item.note)}</span>` : ''}
+                <span class="text-[10px] text-gray-500 block mt-1">
+                  <i class="fa-regular fa-calendar ml-1"></i>${escapeHtml(item.date)} • ${escapeHtml(item.time)}
+                </span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-black text-emeraldAccent">+${formatNum(item.amount)} <span class="text-[10px]">${curr}</span></span>
+              <button onclick="deleteHistoryItem('${item.id}')" class="w-7 h-7 rounded-lg bg-obsidian text-gray-500 hover:text-rose-400 flex items-center justify-center transition" title="حذف من السجل">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function deleteHistoryItem(id) {
+      appState.history = (appState.history || []).filter(item => item.id !== id);
+      saveStateToStorage();
+      showToast('تم حذف القيد من السجل');
+      renderHistory();
+    }
+
+    function confirmClearHistory() {
+      const modal = document.getElementById('modal-confirm');
+      const title = document.getElementById('confirm-title');
+      const desc = document.getElementById('confirm-desc');
+      const yesBtn = document.getElementById('confirm-yes-btn');
+
+      title.textContent = 'مسح سجل العمليات؟';
+      desc.textContent = 'سيتم حذف سجل العمليات السابقة فقط ولن تتأثر أرصدة ديونك أو مدخراتك الحالية.';
+      yesBtn.className = 'bg-rose-500 text-white font-bold text-xs py-3 rounded-2xl';
+      yesBtn.onclick = () => {
+        appState.history = [];
+        saveStateToStorage();
+        closeModal('modal-confirm');
+        renderHistory();
+        showToast('تم مسح السجل بنجاح');
+      };
+      modal.classList.remove('hidden');
     }
 
     function renderStrategyContent() {
@@ -2249,6 +2352,7 @@
             if (!Array.isArray(appState.bills)) appState.bills = [];
             if (!Array.isArray(appState.debts)) appState.debts = [];
             if (!Array.isArray(appState.savings)) appState.savings = [];
+            if (!Array.isArray(appState.history)) appState.history = [];
             saveStateToStorage();
             renderSettings();
             renderDashboard();
@@ -2270,30 +2374,13 @@
       const desc = document.getElementById('confirm-desc');
       const yesBtn = document.getElementById('confirm-yes-btn');
 
-      if (type === 'demo') {
-        title.textContent = 'استعادة البيانات التجريبية؟';
-        desc.textContent = 'سيتم استبدال بياناتك الحالية بأمثلة توضيحية للراتب والضمان وحساب المواطن والديون.';
-        yesBtn.className = 'bg-burntOrange text-obsidian font-bold text-xs py-3 rounded-2xl';
-        yesBtn.onclick = () => {
-          appState = getDefaultDemoData();
-          saveStateToStorage();
-          closeModal('modal-confirm');
-          renderSettings();
-          renderDashboard();
-          showToast('تمت استعادة البيانات التجريبية');
-        };
-      } else {
+      if (type === 'clear') {
         title.textContent = 'مسح كل البيانات؟';
-        desc.textContent = 'سيتم تصفير جميع مصادر الدخل والفواتير والديون والأهداف لتبدأ من الصفر.';
+        desc.textContent = 'سيتم تصفير جميع مصادر الدخل والفواتير والديون والأهداف والسجل لتبدأ من الصفر.';
         yesBtn.className = 'bg-rose-500 text-white font-bold text-xs py-3 rounded-2xl';
         yesBtn.onclick = () => {
-          appState = {
-            settings: { income: 0, currency: appState.settings.currency || 'ر.س' },
-            incomes: [],
-            bills: [],
-            debts: [],
-            savings: []
-          };
+          appState = getEmptyInitialState();
+          appState.settings.currency = document.getElementById('setting-currency')?.value || 'ر.س';
           saveStateToStorage();
           closeModal('modal-confirm');
           renderSettings();
