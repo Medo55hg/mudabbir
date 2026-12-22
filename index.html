@@ -55,7 +55,6 @@
       overflow-x: hidden;
     }
 
-    /* منع التكبير التلقائي في حقول الآيفون */
     input, select, textarea {
       font-size: 16px !important;
     }
@@ -156,7 +155,6 @@
       color: #0D0E15 !important;
     }
 
-    /* إخفاء شريط التمرير */
     ::-webkit-scrollbar {
       width: 0;
       height: 0;
@@ -360,15 +358,6 @@
           </div>
         </div>
 
-        <!-- بطاقة تاريخ الحرية المالية ومحاكي السداد الإضافي -->
-        <div id="debt-freedom-card" class="glass-card rounded-2xl p-4 space-y-3 border border-emeraldAccent/25 hidden">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-emeraldAccent/15 text-emeraldAccent flex items-center justify-center shrink-0">
-              <i class="fa-solid fa-flag-checkered text-sm"></i>
-            </div>
-            <div>
-              <span class="text-[11px] text-gray-400 block">تاريخ الحرية المالية المتوقع</span>
-              <span id="debt-freedom-date" class="text-sm font-black text-emeraldAccent">—</span>
         <!-- بطاقة تاريخ الحرية المالية المتوقع -->
         <div id="debt-freedom-card" class="glass-card rounded-2xl p-4 border border-emeraldAccent/25 hidden">
           <div class="flex items-center gap-2.5">
@@ -508,7 +497,7 @@
 
   <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
 
-  <!-- نافذة مصدر الدخل -->
+  <!-- نافذة مصدر الدخل (إضافة وتعديل) -->
   <div id="modal-income" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-card border border-borderSubtle w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -531,14 +520,14 @@
             <input type="number" min="1" max="31" id="income-day" required value="27" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emeraldAccent" />
           </div>
         </div>
-        <button type="submit" class="w-full bg-emeraldAccent hover:bg-emerald-400 text-obsidian font-extrabold py-3.5 rounded-2xl transition active:scale-95">
+        <button type="submit" id="income-submit-btn" class="w-full bg-emeraldAccent hover:bg-emerald-400 text-obsidian font-extrabold py-3.5 rounded-2xl transition active:scale-95">
           حفظ مصدر الدخل
         </button>
       </form>
     </div>
   </div>
 
-  <!-- نافذة الفاتورة الشهرية -->
+  <!-- نافذة الفاتورة الشهرية (إضافة وتعديل) -->
   <div id="modal-bill" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-card border border-borderSubtle w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -561,48 +550,81 @@
             <input type="number" min="1" max="31" id="bill-day" required value="25" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-burntOrange" />
           </div>
         </div>
-        <button type="submit" class="w-full bg-burntOrange hover:bg-amber-400 text-obsidian font-extrabold py-3.5 rounded-2xl transition active:scale-95">
+        <button type="submit" id="bill-submit-btn" class="w-full bg-burntOrange hover:bg-amber-400 text-obsidian font-extrabold py-3.5 rounded-2xl transition active:scale-95">
           حفظ الفاتورة
         </button>
       </form>
     </div>
   </div>
 
-  <!-- نافذة الدين / القسط -->
+  <!-- نافذة الدين / القسط (إضافة وتعديل) -->
   <div id="modal-debt" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-card border border-borderSubtle w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="modal-debt-title" class="text-base font-black text-white">إضافة دين / التزام</h3>
+        <h3 id="modal-debt-title" class="text-base font-black text-white">إضافة دين / قسط</h3>
         <button onclick="closeModal('modal-debt')" class="w-8 h-8 rounded-full bg-obsidian text-gray-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="submitDebt(event)" class="space-y-3">
         <input type="hidden" id="debt-id" />
+        <input type="hidden" id="debt-type" value="debt" />
+
+        <!-- أزرار الاختيار: دين أو قسط -->
+        <div class="grid grid-cols-2 gap-2 bg-obsidian p-1 rounded-2xl border border-borderSubtle">
+          <button type="button" id="btn-type-debt" onclick="setDebtType('debt')" class="py-2 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white">
+            دين (سداد اختياري)
+          </button>
+          <button type="button" id="btn-type-installment" onclick="setDebtType('installment')" class="py-2 rounded-xl text-xs font-extrabold transition text-gray-400">
+            قسط (بعدد أشهر)
+          </button>
+        </div>
+
         <div>
-          <label class="text-xs text-gray-400 block mb-1">اسم الدين أو الجهة</label>
+          <label class="text-xs text-gray-400 block mb-1">الاسم أو الجهة</label>
           <input type="text" id="debt-name" required placeholder="مثال: قسط سيارة، تمويل شخصي، سلفة" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">إجمالي الدين</label>
-            <input type="number" step="0.01" id="debt-total" required placeholder="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">إجمالي المبلغ</label>
+          <input type="number" step="0.01" id="debt-total" required oninput="updateInstallmentPreview()" placeholder="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+        </div>
+
+        <!-- حقول القسط (تظهر فقط عند اختيار "قسط") -->
+        <div id="installment-fields" class="space-y-3 hidden">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-gray-400 block mb-1">عدد الأقساط (الكل)</label>
+              <input type="number" min="1" id="debt-total-months" oninput="updateInstallmentPreview()" placeholder="مثال: 12" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+            </div>
+            <div>
+              <label class="text-xs text-gray-400 block mb-1">كم شهر قسطت؟</label>
+              <input type="number" min="0" id="debt-paid-months" oninput="updateInstallmentPreview()" value="0" placeholder="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+            </div>
           </div>
+          <div id="installment-calc-preview" class="bg-neonPurple/10 border border-neonPurple/25 rounded-2xl p-3 text-xs text-gray-200 flex items-center justify-between">
+            <span>القسط الشهري المحسوب:</span>
+            <span id="calc-monthly-val" class="font-black text-neonPurple">0 ر.س</span>
+          </div>
+        </div>
+
+        <!-- حقول الدين الحر (تظهر فقط عند اختيار "دين") -->
+        <div id="debt-free-fields" class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs text-gray-400 block mb-1">المدفوع مسبقاً</label>
+            <label class="text-xs text-gray-400 block mb-1">المدفوع مسبقاً (اختياري)</label>
             <input type="number" step="0.01" id="debt-paid" value="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs text-gray-400 block mb-1">القسط الشهري</label>
+            <label class="text-xs text-gray-400 block mb-1">قسط شهري (اختياري)</label>
             <input type="number" step="0.01" id="debt-monthly" value="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
           </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">يوم السداد (1 - 31)</label>
-            <input type="number" min="1" max="31" id="debt-day" value="28" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
-          </div>
         </div>
-        <button type="submit" class="w-full bg-neonPurple hover:bg-purple-500 text-white font-extrabold py-3.5 rounded-2xl transition active:scale-95">
-          حفظ الدين
+
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">يوم السداد القادم (1 - 31)</label>
+          <input type="number" min="1" max="31" id="debt-day" value="28" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+        </div>
+
+        <button type="submit" id="debt-submit-btn" class="w-full bg-neonPurple hover:bg-purple-500 text-white font-extrabold py-3.5 rounded-2xl transition active:scale-95">
+          حفظ
         </button>
       </form>
     </div>
@@ -697,11 +719,13 @@
       <div class="flex items-center justify-between">
         <h3 class="text-base font-black text-white flex items-center gap-2">
           <i class="fa-solid fa-wand-magic-sparkles text-burntOrange"></i>
-          <span>وش الجديد في مُدبّر؟ (v2.5)</span>
+          <span>وش الجديد في مُدبّر؟ (v2.6)</span>
         </h3>
         <button onclick="closeModal('modal-updates')" class="w-8 h-8 rounded-full bg-obsidian text-gray-400 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <ul class="space-y-2.5 text-xs text-gray-300 leading-relaxed">
+        <li class="flex gap-2"><i class="fa-solid fa-check text-emeraldAccent mt-0.5"></i><span><strong>التواريخ الفعلية:</strong> عرض التاريخ القادم باليوم والشهر والسنة (مثل: 1 يناير 2027 أو 25 ديسمبر).</span></li>
+        <li class="flex gap-2"><i class="fa-solid fa-check text-emeraldAccent mt-0.5"></i><span><strong>التعديل المباشر:</strong> أيقونة قلم (✏️) لتعديل المبلغ أو التاريخ أو الاسم لأي دخل أو فاتورة أو دين.</span></li>
         <li class="flex gap-2"><i class="fa-solid fa-check text-emeraldAccent mt-0.5"></i><span><strong>الخصوصية:</strong> زر العين لإخفاء المبالغ بضغطة واحدة.</span></li>
         <li class="flex gap-2"><i class="fa-solid fa-check text-emeraldAccent mt-0.5"></i><span><strong>الوضع النهاري / الليلي:</strong> بدّل المظهر حسب راحتك.</span></li>
         <li class="flex gap-2"><i class="fa-solid fa-check text-emeraldAccent mt-0.5"></i><span><strong>الخط الزمني للشهر:</strong> خريطة مرتبة لنزول الدخل والفواتير.</span></li>
@@ -739,7 +763,8 @@
 
   <script>
     const STORAGE_KEY = 'mudabbir_finance_data_v2';
-    const APP_VERSION = '2.5';
+    const APP_VERSION = '2.6';
+    const ARABIC_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 
     const DEFAULT_STATE = {
       settings: { currency: 'ر.س' },
@@ -806,6 +831,33 @@
     function formatNumPlain(num) {
       const n = Number(num) || 0;
       return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    }
+
+    // حساب التاريخ الفعلي القادم لأي يوم في الشهر (مثال: 1 يناير 2027)
+    function getNextOccurrenceDate(day) {
+      const targetDay = Math.min(31, Math.max(1, parseInt(day, 10) || 1));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const daysInThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      let next = new Date(now.getFullYear(), now.getMonth(), Math.min(targetDay, daysInThisMonth));
+      if (next < today) {
+        const nextMonthDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        const daysInNextMonth = new Date(nextMonthDate.getFullYear(), nextMonthDate.getMonth() + 1, 0).getDate();
+        next = new Date(nextMonthDate.getFullYear(), nextMonthDate.getMonth(), Math.min(targetDay, daysInNextMonth));
+      }
+      return next;
+    }
+
+    function getDaysUntilDayOfMonth(day) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const next = getNextOccurrenceDate(day);
+      return Math.round((next - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatActualNextDate(day) {
+      const d = getNextOccurrenceDate(day);
+      return `${d.getDate()} ${ARABIC_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
     }
 
     function showToast(msg, isError = false) {
@@ -898,17 +950,6 @@
     function getCurrentMonthKey() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    }
-
-    function getDaysUntilDayOfMonth(day) {
-      const targetDay = Math.min(31, Math.max(1, parseInt(day, 10) || 1));
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let next = new Date(now.getFullYear(), now.getMonth(), targetDay);
-      if (next < today) {
-        next = new Date(now.getFullYear(), now.getMonth() + 1, targetDay);
-      }
-      return Math.round((next - today) / (1000 * 60 * 60 * 24));
     }
 
     function getTotalMonthlyIncome() {
@@ -1080,18 +1121,23 @@
       if (dueBills.length === 0) {
         dueBillsEl.innerHTML = `<div class="glass-card rounded-2xl p-4 text-center text-xs text-gray-400">لا توجد فواتير بانتظار السداد حالياً 🎉</div>`;
       } else {
-        dueBillsEl.innerHTML = dueBills.slice(0, 3).map(b => `
-          <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(b.name)}</h4>
-              <span class="text-[10px] text-burntOrange">تصدر يوم ${b.billingDay} من كل شهر</span>
+        dueBillsEl.innerHTML = dueBills.slice(0, 3).map(b => {
+          const days = getDaysUntilDayOfMonth(b.billingDay);
+          const actualDate = formatActualNextDate(b.billingDay);
+          return `
+            <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(b.name)}</h4>
+                <span class="text-[10px] text-burntOrange block">${actualDate} • ${days === 0 ? 'اليوم' : `بعد ${days} يوم`}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-black text-white">${formatNum(b.amount)} ${curr}</span>
+                <button onclick="openBillModal('${b.id}')" class="w-7 h-7 rounded-lg bg-white/5 text-gray-300 flex items-center justify-center text-[10px]" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                <button onclick="payBill('${b.id}')" class="bg-emeraldAccent text-obsidian text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">سداد</button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-xs font-black text-white">${formatNum(b.amount)} ${curr}</span>
-              <button onclick="payBill('${b.id}')" class="bg-emeraldAccent text-obsidian text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">سداد</button>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
       const activeDebtsEl = document.getElementById('dash-active-debts');
@@ -1101,13 +1147,17 @@
         activeDebtsEl.innerHTML = activeDebts.slice(0, 3).map(d => {
           const rem = Math.max(0, d.total - d.paid);
           const days = getDaysUntilDayOfMonth(d.dueDay || 28);
+          const actualDate = formatActualNextDate(d.dueDay || 28);
           return `
             <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(d.name)}</h4>
-                <span class="text-[10px] text-gray-400">متبقي ${formatNum(rem)} ${curr} • السداد يوم ${d.dueDay || 28} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})</span>
+                <span class="text-[10px] text-gray-400 block">متبقي ${formatNum(rem)} ${curr} • ${actualDate} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})</span>
               </div>
-              <button onclick="openPaymentModal('${d.id}')" class="bg-neonPurple text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shrink-0">دفع</button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openDebtModal('${d.id}')" class="w-7 h-7 rounded-lg bg-white/5 text-gray-300 flex items-center justify-center text-[10px]" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                <button onclick="openPaymentModal('${d.id}')" class="bg-neonPurple text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl">دفع</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -1124,14 +1174,16 @@
       list.sort((a, b) => getDaysUntilDayOfMonth(a.payDay) - getDaysUntilDayOfMonth(b.payDay));
       container.innerHTML = list.map(inc => {
         const days = getDaysUntilDayOfMonth(inc.payDay);
+        const actualDate = formatActualNextDate(inc.payDay);
         return `
           <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(inc.name)}</h4>
-              <span class="text-[10px] text-emeraldAccent font-bold">يوم ${inc.payDay} من كل شهر • ${days === 0 ? 'ينزل اليوم! 🎉' : `متبقي ${days} يوم`}</span>
+              <span class="text-[10px] text-emeraldAccent font-bold block">${actualDate} • ${days === 0 ? 'ينزل اليوم! 🎉' : `متبقي ${days} يوم`}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="text-xs font-black text-emeraldAccent">${formatNum(inc.amount)} ${curr}</span>
+              <button onclick="openIncomeModal('${inc.id}')" class="w-7 h-7 rounded-lg bg-white/5 text-gray-300 flex items-center justify-center text-[10px]" title="تعديل"><i class="fa-solid fa-pen"></i></button>
               <button onclick="addMonthlyCalendarReminder('${escapeHtml(inc.name)}', ${inc.payDay}, ${inc.amount})" class="w-7 h-7 rounded-lg bg-burntOrange/15 text-burntOrange flex items-center justify-center text-xs" title="تذكير بالتقويم"><i class="fa-solid fa-bell"></i></button>
               <button onclick="deleteIncome('${inc.id}')" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center text-xs"><i class="fa-solid fa-trash"></i></button>
             </div>
@@ -1145,33 +1197,42 @@
       if (!container) return;
       const events = [];
       (appState.incomes || []).forEach(inc => {
-        events.push({ day: Math.min(31, Math.max(1, parseInt(inc.payDay, 10) || 1)), title: inc.name, amount: Number(inc.amount) || 0, type: 'income' });
+        events.push({ nextDate: getNextOccurrenceDate(inc.payDay), day: Math.min(31, Math.max(1, parseInt(inc.payDay, 10) || 1)), title: inc.name, amount: Number(inc.amount) || 0, type: 'income' });
       });
       (appState.bills || []).forEach(b => {
-        events.push({ day: Math.min(31, Math.max(1, parseInt(b.billingDay, 10) || 1)), title: b.name, amount: Number(b.amount) || 0, type: 'bill' });
+        events.push({ nextDate: getNextOccurrenceDate(b.billingDay), day: Math.min(31, Math.max(1, parseInt(b.billingDay, 10) || 1)), title: b.name, amount: Number(b.amount) || 0, type: 'bill' });
+      });
+      (appState.debts || []).filter(d => (d.total - d.paid) > 0 && d.monthly > 0).forEach(d => {
+        events.push({ nextDate: getNextOccurrenceDate(d.dueDay || 28), day: Math.min(31, Math.max(1, parseInt(d.dueDay, 10) || 28)), title: d.name, amount: Number(d.monthly) || 0, type: 'debt' });
       });
 
       if (events.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-2">أضف مصادر دخلك أو فواتيرك الشهرية لتظهر هنا مرتبة حسب يوم الشهر.</p>`;
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-2">أضف مصادر دخلك أو فواتيرك أو ديونك لتظهر هنا مرتبة حسب التاريخ القادم.</p>`;
         return;
       }
 
-      events.sort((a, b) => a.day - b.day);
+      events.sort((a, b) => a.nextDate - b.nextDate);
       container.innerHTML = events.map(ev => {
         const isInc = ev.type === 'income';
+        const isDebt = ev.type === 'debt';
+        const dateLabel = `${ev.nextDate.getDate()} ${ARABIC_MONTHS[ev.nextDate.getMonth()]} ${ev.nextDate.getFullYear()}`;
+        const colorBox = isInc ? 'bg-emeraldAccent/15 text-emeraldAccent' : isDebt ? 'bg-neonPurple/15 text-neonPurple' : 'bg-burntOrange/15 text-burntOrange';
+        const textCol = isInc ? 'text-emeraldAccent' : isDebt ? 'text-neonPurple' : 'text-burntOrange';
+        const typeLabel = isInc ? 'دخول مبلغ' : isDebt ? 'قسط دين' : 'صدور فاتورة';
+
         return `
           <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/5 last:border-b-0 last:pb-0">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-xl ${isInc ? 'bg-emeraldAccent/15 text-emeraldAccent' : 'bg-burntOrange/15 text-burntOrange'} flex flex-col items-center justify-center shrink-0">
+              <span class="w-9 h-9 rounded-xl ${colorBox} flex flex-col items-center justify-center shrink-0">
                 <span class="text-[8px] leading-none">يوم</span>
-                <span class="text-xs font-black leading-tight">${ev.day}</span>
+                <span class="text-xs font-black leading-tight">${ev.nextDate.getDate()}</span>
               </span>
               <div class="min-w-0">
                 <span class="text-xs font-bold text-white block truncate">${escapeHtml(ev.title)}</span>
-                <span class="text-[10px] ${isInc ? 'text-emeraldAccent' : 'text-burntOrange'}">${isInc ? 'دخول مبلغ' : 'صدور فاتورة'}</span>
+                <span class="text-[10px] ${textCol} block">${typeLabel} • ${dateLabel}</span>
               </div>
             </div>
-            <span class="text-xs font-black ${isInc ? 'text-emeraldAccent' : 'text-burntOrange'} shrink-0">
+            <span class="text-xs font-black ${textCol} shrink-0">
               ${isInc ? '+' : '-'}${formatNum(ev.amount)} ${curr}
             </span>
           </div>
@@ -1179,27 +1240,49 @@
       }).join('');
     }
 
-    // ==================== مصادر الدخل ====================
-    function openIncomeModal() {
-      document.getElementById('income-id').value = '';
-      document.getElementById('income-name').value = '';
-      document.getElementById('income-amount').value = '';
-      document.getElementById('income-day').value = '27';
+    // ==================== مصادر الدخل (إضافة وتعديل) ====================
+    function openIncomeModal(editId = null) {
+      const titleEl = document.getElementById('modal-income-title');
+      const btnEl = document.getElementById('income-submit-btn');
+      if (editId) {
+        const inc = (appState.incomes || []).find(i => i.id === editId);
+        if (!inc) return;
+        document.getElementById('income-id').value = inc.id;
+        document.getElementById('income-name').value = inc.name;
+        document.getElementById('income-amount').value = inc.amount;
+        document.getElementById('income-day').value = inc.payDay;
+        titleEl.textContent = 'تعديل مصدر الدخل';
+        btnEl.textContent = 'حفظ التعديلات';
+      } else {
+        document.getElementById('income-id').value = '';
+        document.getElementById('income-name').value = '';
+        document.getElementById('income-amount').value = '';
+        document.getElementById('income-day').value = '27';
+        titleEl.textContent = 'إضافة مصدر دخل';
+        btnEl.textContent = 'حفظ مصدر الدخل';
+      }
       openModal('modal-income');
     }
 
     function submitIncome(e) {
       e.preventDefault();
+      const id = document.getElementById('income-id').value;
       const name = document.getElementById('income-name').value.trim();
       const amount = parseFloat(document.getElementById('income-amount').value) || 0;
       const payDay = Math.min(31, Math.max(1, parseInt(document.getElementById('income-day').value, 10) || 1));
       if (!name || amount <= 0) return;
 
-      appState.incomes.push({ id: genId(), name, amount, payDay });
+      if (id) {
+        const idx = appState.incomes.findIndex(i => i.id === id);
+        if (idx !== -1) appState.incomes[idx] = { ...appState.incomes[idx], name, amount, payDay };
+        showToast('تم تعديل مصدر الدخل ✓');
+      } else {
+        appState.incomes.push({ id: genId(), name, amount, payDay });
+        showToast('تم إضافة مصدر الدخل ✓');
+      }
       saveStateToStorage();
       closeModal('modal-income');
       renderDashboard();
-      showToast('تم إضافة مصدر الدخل ✓');
     }
 
     function deleteIncome(id) {
@@ -1209,7 +1292,7 @@
       showToast('تم حذف مصدر الدخل');
     }
 
-    // ==================== الفواتير الشهرية ====================
+    // ==================== الفواتير الشهرية (إضافة وتعديل) ====================
     function renderBills() {
       const container = document.getElementById('bills-list');
       const curr = appState.settings?.currency || 'ر.س';
@@ -1221,12 +1304,13 @@
 
       container.innerHTML = list.map(b => {
         const st = getBillCycleStatus(b);
+        const actualDate = formatActualNextDate(b.billingDay);
         return `
           <div class="glass-card rounded-2xl p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(b.name)}</h4>
-                <span class="text-[11px] text-gray-400">تصدر يوم ${b.billingDay} من كل شهر • ${st.paidThisMonth ? '<span class="text-emeraldAccent font-bold">مسددة هذا الشهر ✓</span>' : `متبقي ${st.daysLeft} يوم`}</span>
+                <span class="text-[11px] text-gray-400 block">موعدها القادم: ${actualDate} • ${st.paidThisMonth ? '<span class="text-emeraldAccent font-bold">مسددة هذا الشهر ✓</span>' : `متبقي ${st.daysLeft} يوم`}</span>
               </div>
               <span class="text-sm font-black text-white shrink-0">${formatNum(b.amount)} ${curr}</span>
             </div>
@@ -1235,7 +1319,8 @@
                 ? `<span class="flex-1 text-center text-xs font-bold text-emeraldAccent bg-emeraldAccent/10 py-2 rounded-xl">مدفوعة ✓</span>`
                 : `<button onclick="payBill('${b.id}')" class="flex-1 bg-emeraldAccent hover:bg-emerald-400 text-obsidian font-extrabold text-xs py-2 rounded-xl">تسجيل كمسددة</button>`
               }
-              <button onclick="addMonthlyCalendarReminder('${escapeHtml(b.name)}', ${b.billingDay}, ${b.amount})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center"><i class="fa-solid fa-bell text-xs"></i></button>
+              <button onclick="openBillModal('${b.id}')" class="w-9 h-9 rounded-xl bg-white/5 text-gray-300 flex items-center justify-center" title="تعديل الفاتورة"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button onclick="addMonthlyCalendarReminder('${escapeHtml(b.name)}', ${b.billingDay}, ${b.amount})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center" title="تذكير بالتقويم"><i class="fa-solid fa-bell text-xs"></i></button>
               <button onclick="deleteBill('${b.id}')" class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
           </div>
@@ -1243,27 +1328,49 @@
       }).join('');
     }
 
-    function openBillModal() {
-      document.getElementById('bill-id').value = '';
-      document.getElementById('bill-name').value = '';
-      document.getElementById('bill-amount').value = '';
-      document.getElementById('bill-day').value = '25';
+    function openBillModal(editId = null) {
+      const titleEl = document.getElementById('modal-bill-title');
+      const btnEl = document.getElementById('bill-submit-btn');
+      if (editId) {
+        const b = (appState.bills || []).find(item => item.id === editId);
+        if (!b) return;
+        document.getElementById('bill-id').value = b.id;
+        document.getElementById('bill-name').value = b.name;
+        document.getElementById('bill-amount').value = b.amount;
+        document.getElementById('bill-day').value = b.billingDay;
+        titleEl.textContent = 'تعديل الفاتورة الشهرية';
+        btnEl.textContent = 'حفظ التعديلات';
+      } else {
+        document.getElementById('bill-id').value = '';
+        document.getElementById('bill-name').value = '';
+        document.getElementById('bill-amount').value = '';
+        document.getElementById('bill-day').value = '25';
+        titleEl.textContent = 'إضافة فاتورة شهرية';
+        btnEl.textContent = 'حفظ الفاتورة';
+      }
       openModal('modal-bill');
     }
 
     function submitBill(e) {
       e.preventDefault();
+      const id = document.getElementById('bill-id').value;
       const name = document.getElementById('bill-name').value.trim();
       const amount = parseFloat(document.getElementById('bill-amount').value) || 0;
       const billingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('bill-day').value, 10) || 1));
       if (!name || amount <= 0) return;
 
-      appState.bills.push({ id: genId(), name, amount, billingDay, lastPaidMonth: '' });
+      if (id) {
+        const idx = appState.bills.findIndex(b => b.id === id);
+        if (idx !== -1) appState.bills[idx] = { ...appState.bills[idx], name, amount, billingDay };
+        showToast('تم تعديل الفاتورة الشهرية ✓');
+      } else {
+        appState.bills.push({ id: genId(), name, amount, billingDay, lastPaidMonth: '' });
+        showToast('تم إضافة الفاتورة الشهرية ✓');
+      }
       saveStateToStorage();
       closeModal('modal-bill');
       renderBills();
       renderDashboard();
-      showToast('تم إضافة الفاتورة الشهرية ✓');
     }
 
     function payBill(id) {
@@ -1285,7 +1392,7 @@
       showToast('تم حذف الفاتورة');
     }
 
-    // ==================== الديون والأقساط ====================
+    // ==================== الديون والأقساط (إضافة وتعديل) ====================
     function renderDebts() {
       const container = document.getElementById('debts-list');
       const curr = appState.settings?.currency || 'ر.س';
@@ -1313,13 +1420,14 @@
         const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
         const done = rem <= 0;
         const days = getDaysUntilDayOfMonth(d.dueDay || 28);
+        const actualDate = formatActualNextDate(d.dueDay || 28);
 
         return `
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(d.name)}</h4>
-                <span class="text-[11px] text-gray-400">${done ? '<span class="text-emeraldAccent font-bold">مكتمل السداد 🎉</span>' : `السداد يوم ${d.dueDay || 28} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})`}</span>
+                <span class="text-[11px] text-gray-400 block">${done ? '<span class="text-emeraldAccent font-bold">مكتمل السداد 🎉</span>' : `الدفعة القادمة: ${actualDate} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})`}</span>
               </div>
               <span class="text-sm font-black ${done ? 'text-emeraldAccent' : 'text-white'} shrink-0">${formatNum(rem)} ${curr}</span>
             </div>
@@ -1336,7 +1444,8 @@
 
             <div class="flex items-center gap-2">
               ${!done ? `<button onclick="openPaymentModal('${d.id}')" class="flex-1 bg-neonPurple hover:bg-purple-500 text-white font-bold text-xs py-2 rounded-xl">تسجيل دفعة</button>` : `<span class="flex-1 text-center text-xs font-bold text-emeraldAccent bg-emeraldAccent/10 py-2 rounded-xl">خالص ✓</span>`}
-              <button onclick="addMonthlyCalendarReminder('${escapeHtml(d.name)}', ${d.dueDay || 28}, ${d.monthly || rem})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center"><i class="fa-solid fa-bell text-xs"></i></button>
+              <button onclick="openDebtModal('${d.id}')" class="w-9 h-9 rounded-xl bg-white/5 text-gray-300 flex items-center justify-center" title="تعديل الدين"><i class="fa-solid fa-pen text-xs"></i></button>
+              <button onclick="addMonthlyCalendarReminder('${escapeHtml(d.name)}', ${d.dueDay || 28}, ${d.monthly || rem})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center" title="تذكير بالتقويم"><i class="fa-solid fa-bell text-xs"></i></button>
               <button onclick="deleteDebt('${d.id}')" class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
           </div>
@@ -1344,31 +1453,109 @@
       }).join('');
     }
 
-    function openDebtModal() {
-      document.getElementById('debt-id').value = '';
-      document.getElementById('debt-name').value = '';
-      document.getElementById('debt-total').value = '';
-      document.getElementById('debt-paid').value = '0';
-      document.getElementById('debt-monthly').value = '0';
-      document.getElementById('debt-day').value = '28';
+    function openDebtModal(editId = null) {
+      const titleEl = document.getElementById('modal-debt-title');
+      const btnEl = document.getElementById('debt-submit-btn');
+      if (editId) {
+        const d = (appState.debts || []).find(item => item.id === editId);
+        if (!d) return;
+        const type = d.type === 'installment' ? 'installment' : 'debt';
+        document.getElementById('debt-id').value = d.id;
+        document.getElementById('debt-name').value = d.name;
+        document.getElementById('debt-total').value = d.total;
+        document.getElementById('debt-paid').value = d.paid;
+        document.getElementById('debt-monthly').value = d.monthly || 0;
+        document.getElementById('debt-day').value = d.dueDay || 28;
+        document.getElementById('debt-total-months').value = d.totalMonths || '';
+        document.getElementById('debt-paid-months').value = d.paidMonths || 0;
+        setDebtType(type);
+        titleEl.textContent = type === 'installment' ? 'تعديل القسط' : 'تعديل الدين';
+        btnEl.textContent = 'حفظ التعديلات';
+      } else {
+        document.getElementById('debt-id').value = '';
+        document.getElementById('debt-name').value = '';
+        document.getElementById('debt-total').value = '';
+        document.getElementById('debt-paid').value = '0';
+        document.getElementById('debt-monthly').value = '0';
+        document.getElementById('debt-day').value = '28';
+        document.getElementById('debt-total-months').value = '';
+        document.getElementById('debt-paid-months').value = '0';
+        setDebtType('debt');
+        titleEl.textContent = 'إضافة دين / قسط';
+        btnEl.textContent = 'حفظ';
+      }
+      updateInstallmentPreview();
       openModal('modal-debt');
+    }
+
+    function setDebtType(type) {
+      document.getElementById('debt-type').value = type;
+      const btnDebt = document.getElementById('btn-type-debt');
+      const btnInst = document.getElementById('btn-type-installment');
+      const instFields = document.getElementById('installment-fields');
+      const freeFields = document.getElementById('debt-free-fields');
+
+      if (type === 'installment') {
+        btnInst.className = 'py-2 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white';
+        btnDebt.className = 'py-2 rounded-xl text-xs font-extrabold transition text-gray-400';
+        instFields.classList.remove('hidden');
+        freeFields.classList.add('hidden');
+        updateInstallmentPreview();
+      } else {
+        btnDebt.className = 'py-2 rounded-xl text-xs font-extrabold transition bg-neonPurple text-white';
+        btnInst.className = 'py-2 rounded-xl text-xs font-extrabold transition text-gray-400';
+        instFields.classList.add('hidden');
+        freeFields.classList.remove('hidden');
+      }
+    }
+
+    function updateInstallmentPreview() {
+      const curr = appState.settings?.currency || 'ر.س';
+      const total = parseFloat(document.getElementById('debt-total')?.value) || 0;
+      const totalMonths = parseInt(document.getElementById('debt-total-months')?.value, 10) || 0;
+      const monthly = totalMonths > 0 ? total / totalMonths : 0;
+      const el = document.getElementById('calc-monthly-val');
+      if (el) el.textContent = `${formatNumPlain(monthly)} ${curr}`;
     }
 
     function submitDebt(e) {
       e.preventDefault();
+      const id = document.getElementById('debt-id').value;
+      const type = document.getElementById('debt-type').value || 'debt';
       const name = document.getElementById('debt-name').value.trim();
       const total = parseFloat(document.getElementById('debt-total').value) || 0;
-      const paid = Math.min(total, parseFloat(document.getElementById('debt-paid').value) || 0);
-      const monthly = parseFloat(document.getElementById('debt-monthly').value) || 0;
       const dueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('debt-day').value, 10) || 28));
       if (!name || total <= 0) return;
 
-      appState.debts.push({ id: genId(), name, total, paid, monthly, dueDay });
+      let paid = 0;
+      let monthly = 0;
+      let totalMonths = 0;
+      let paidMonths = 0;
+
+      if (type === 'installment') {
+        totalMonths = Math.max(1, parseInt(document.getElementById('debt-total-months').value, 10) || 1);
+        paidMonths = Math.min(totalMonths, Math.max(0, parseInt(document.getElementById('debt-paid-months').value, 10) || 0));
+        monthly = total / totalMonths;
+        paid = Math.min(total, monthly * paidMonths);
+      } else {
+        paid = Math.min(total, parseFloat(document.getElementById('debt-paid').value) || 0);
+        monthly = parseFloat(document.getElementById('debt-monthly').value) || 0;
+      }
+
+      const payload = { name, type, total, paid, monthly, dueDay, totalMonths, paidMonths };
+
+      if (id) {
+        const idx = appState.debts.findIndex(d => d.id === id);
+        if (idx !== -1) appState.debts[idx] = { ...appState.debts[idx], ...payload };
+        showToast(type === 'installment' ? 'تم تعديل القسط ✓' : 'تم تعديل الدين ✓');
+      } else {
+        appState.debts.push({ id: genId(), ...payload });
+        showToast(type === 'installment' ? 'تم إضافة القسط ✓' : 'تم إضافة الدين ✓');
+      }
       saveStateToStorage();
       closeModal('modal-debt');
       renderDebts();
       renderDashboard();
-      showToast('تم إضافة الدين ✓');
     }
 
     function openPaymentModal(debtId) {
@@ -1430,7 +1617,6 @@
     function updateDebtSimulator() {
       const card = document.getElementById('debt-freedom-card');
       if (!card) return;
-      const curr = appState.settings?.currency || 'ر.س';
       const activeDebts = (appState.debts || []).filter(d => ((Number(d.total) || 0) - (Number(d.paid) || 0)) > 0);
       const totalRem = activeDebts.reduce((s, d) => s + Math.max(0, (Number(d.total) || 0) - (Number(d.paid) || 0)), 0);
       const totalMonthly = activeDebts.reduce((s, d) => s + (Number(d.monthly) || 0), 0);
@@ -1442,12 +1628,10 @@
 
       card.classList.remove('hidden');
       const baseMonths = Math.ceil(totalRem / totalMonthly);
-      const arabicMonths = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-
       const baseDate = new Date();
       baseDate.setDate(1);
       baseDate.setMonth(baseDate.getMonth() + baseMonths);
-      document.getElementById('debt-freedom-date').textContent = `${arabicMonths[baseDate.getMonth()]} ${baseDate.getFullYear()} (متبقي ${baseMonths} شهر)`;
+      document.getElementById('debt-freedom-date').textContent = `${ARABIC_MONTHS[baseDate.getMonth()]} ${baseDate.getFullYear()} (متبقي ${baseMonths} شهر)`;
     }
 
     // ==================== السجل ====================
