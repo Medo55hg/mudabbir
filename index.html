@@ -453,14 +453,14 @@
           <span id="notif-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cardHover text-gray-400 border border-borderSubtle">غير مفعّلة</span>
         </div>
         <p class="text-[11px] text-gray-400 leading-relaxed">اختر وقت التنبيه اليومي والشهري، وسيُطبق على تذكيرات التقويم (🔔) وإشعارات التطبيق بعد كل حدث.</p>
-        <div class="grid grid-cols-2 gap-3 items-end">
+        <div class="space-y-3">
           <div>
-            <label class="text-xs text-gray-400 font-bold block mb-1">وقت التنبيه</label>
-            <input type="time" id="setting-notif-time" value="09:00" onchange="saveNotificationSettings()" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-3 py-2.5 text-white text-sm font-bold focus:outline-none focus:border-burntOrange" />
+            <label class="text-xs text-gray-400 font-bold block mb-1.5">وقت التنبيه (نظام 12 ساعة)</label>
+            <input type="time" id="setting-notif-time" value="09:00" onchange="saveNotificationSettings()" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm font-bold focus:outline-none focus:border-burntOrange" />
           </div>
-          <label class="flex items-center gap-2 bg-obsidian border border-borderSubtle rounded-2xl px-3 py-3 cursor-pointer">
+          <label class="flex items-center justify-between gap-2 bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 cursor-pointer">
+            <span class="text-xs font-bold text-white">تفعيل الإشعارات المباشرة</span>
             <input type="checkbox" id="setting-notif-enabled" onchange="toggleNotificationsSetting(this.checked)" class="w-4 h-4 accent-emeraldAccent" />
-            <span class="text-xs font-bold text-white">تفعيل الإشعارات</span>
           </label>
         </div>
         <button onclick="sendTestNotification()" class="w-full bg-burntOrange/15 hover:bg-burntOrange/25 text-burntOrange border border-burntOrange/30 font-bold text-xs py-2.5 rounded-2xl transition active:scale-95">
@@ -638,14 +638,19 @@
             <input type="number" step="0.01" id="debt-paid" value="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
           </div>
           <div>
-            <label class="text-xs text-gray-400 block mb-1">قسط شهري (اختياري)</label>
+            <label class="text-xs text-gray-400 block mb-1">القسط الشهري (اختياري)</label>
             <input type="number" step="0.01" id="debt-monthly" value="0" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
           </div>
         </div>
-
-        <div>
-          <label class="text-xs text-gray-400 block mb-1">يوم السداد القادم (1 - 31)</label>
-          <input type="number" min="1" max="31" id="debt-day" value="28" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+        <div class="space-y-2">
+          <label class="flex items-center justify-between gap-2 bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 cursor-pointer">
+            <span class="text-xs font-bold text-gray-200">بدون تاريخ سداد محدد</span>
+            <input type="checkbox" id="debt-no-date" onchange="toggleDebtDateField(this.checked)" class="w-4 h-4 accent-neonPurple" />
+          </label>
+          <div id="debt-day-wrapper">
+            <label class="text-xs text-gray-400 block mb-1">يوم السداد القادم (1 - 31)</label>
+            <input type="number" min="1" max="31" id="debt-day" value="28" class="w-full bg-obsidian border border-borderSubtle rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-neonPurple" />
+          </div>
         </div>
 
         <button type="submit" id="debt-submit-btn" class="w-full bg-neonPurple hover:bg-purple-500 text-white font-extrabold py-3.5 rounded-2xl transition active:scale-95">
@@ -830,6 +835,17 @@
       }
     }
     // ==================== تذكير التقويم (.ics) والإشعارات ====================
+    function formatTime12Hour(time24) {
+      const parts = String(time24 || '09:00').split(':');
+      let h = parseInt(parts[0], 10);
+      if (isNaN(h)) h = 9;
+      const m = String(parseInt(parts[1], 10) || 0).padStart(2, '0');
+      const period = h >= 12 ? 'م' : 'ص';
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `${h}:${m} ${period}`;
+    }
+
     function sendAppNotification(title, body) {
       if (!appState.settings?.notifEnabled) return;
       if (!('Notification' in window)) return;
@@ -851,7 +867,7 @@
           saveStateToStorage();
           renderSettings();
           new Notification('مُدبّر — تم تفعيل الإشعارات 🔔', {
-            body: `وقت التنبيه المحدد: ${appState.settings.notifTime || '09:00'}`
+            body: `وقت التنبيه المحدد: ${formatTime12Hour(appState.settings.notifTime || '09:00')}`
           });
           showToast('تم إرسال الإشعار التجريبي ✓');
         } else {
@@ -884,7 +900,7 @@
       const timeVal = document.getElementById('setting-notif-time')?.value || '09:00';
       appState.settings.notifTime = timeVal;
       saveStateToStorage();
-      showToast(`تم حفظ وقت التنبيه: ${timeVal} ✓`);
+      showToast(`تم حفظ وقت التنبيه: ${formatTime12Hour(timeVal)} ✓`);
     }
 
     function addMonthlyCalendarReminder(title, dayOfMonth, amount) {
@@ -1274,13 +1290,14 @@
       } else {
         activeDebtsEl.innerHTML = activeDebts.slice(0, 3).map(d => {
           const rem = Math.max(0, d.total - d.paid);
-          const days = getDaysUntilDayOfMonth(d.dueDay || 28);
-          const actualDate = formatActualNextDate(d.dueDay || 28);
+          const dateMeta = d.noDueDate
+            ? 'بدون تاريخ محدد'
+            : `${formatActualNextDate(d.dueDay || 28)} (${getDaysUntilDayOfMonth(d.dueDay || 28) === 0 ? 'اليوم' : `بعد ${getDaysUntilDayOfMonth(d.dueDay || 28)} يوم`})`;
           return `
             <div class="glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h4 class="text-xs font-extrabold text-white truncate">${escapeHtml(d.name)}</h4>
-                <span class="text-[10px] text-gray-400 block">متبقي ${formatNum(rem)} ${curr} • ${actualDate} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})</span>
+                <span class="text-[10px] text-gray-400 block">متبقي ${formatNum(rem)} ${curr} • ${dateMeta}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button onclick="openDebtModal('${d.id}')" class="w-7 h-7 rounded-lg bg-white/5 text-gray-300 flex items-center justify-center text-[10px]" title="تعديل"><i class="fa-solid fa-pen"></i></button>
@@ -1330,7 +1347,7 @@
       (appState.bills || []).forEach(b => {
         events.push({ nextDate: getNextOccurrenceDate(b.billingDay), day: Math.min(31, Math.max(1, parseInt(b.billingDay, 10) || 1)), title: b.name, amount: Number(b.amount) || 0, type: 'bill' });
       });
-      (appState.debts || []).filter(d => (d.total - d.paid) > 0 && d.monthly > 0).forEach(d => {
+      (appState.debts || []).filter(d => (d.total - d.paid) > 0 && d.monthly > 0 && !d.noDueDate).forEach(d => {
         events.push({ nextDate: getNextOccurrenceDate(d.dueDay || 28), day: Math.min(31, Math.max(1, parseInt(d.dueDay, 10) || 28)), title: d.name, amount: Number(d.monthly) || 0, type: 'debt' });
       });
 
@@ -1549,15 +1566,16 @@
         const rem = Math.max(0, total - paid);
         const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
         const done = rem <= 0;
-        const days = getDaysUntilDayOfMonth(d.dueDay || 28);
-        const actualDate = formatActualNextDate(d.dueDay || 28);
+        const dateStatus = d.noDueDate
+          ? 'بدون تاريخ سداد محدد'
+          : `الدفعة القادمة: ${formatActualNextDate(d.dueDay || 28)} (${getDaysUntilDayOfMonth(d.dueDay || 28) === 0 ? 'اليوم' : `بعد ${getDaysUntilDayOfMonth(d.dueDay || 28)} يوم`})`;
 
         return `
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <h4 class="text-sm font-extrabold text-white truncate">${escapeHtml(d.name)}</h4>
-                <span class="text-[11px] text-gray-400 block">${done ? '<span class="text-emeraldAccent font-bold">مكتمل السداد 🎉</span>' : `الدفعة القادمة: ${actualDate} (${days === 0 ? 'اليوم' : `بعد ${days} يوم`})`}</span>
+                <span class="text-[11px] text-gray-400 block">${done ? '<span class="text-emeraldAccent font-bold">مكتمل السداد 🎉</span>' : dateStatus}</span>
               </div>
               <span class="text-sm font-black ${done ? 'text-emeraldAccent' : 'text-white'} shrink-0">${formatNum(rem)} ${curr}</span>
             </div>
@@ -1575,12 +1593,17 @@
             <div class="flex items-center gap-2">
               ${!done ? `<button onclick="openPaymentModal('${d.id}')" class="flex-1 bg-neonPurple hover:bg-purple-500 text-white font-bold text-xs py-2 rounded-xl">تسجيل دفعة</button>` : `<span class="flex-1 text-center text-xs font-bold text-emeraldAccent bg-emeraldAccent/10 py-2 rounded-xl">خالص ✓</span>`}
               <button onclick="openDebtModal('${d.id}')" class="w-9 h-9 rounded-xl bg-white/5 text-gray-300 flex items-center justify-center" title="تعديل الدين"><i class="fa-solid fa-pen text-xs"></i></button>
-              <button onclick="addMonthlyCalendarReminder('${escapeHtml(d.name)}', ${d.dueDay || 28}, ${d.monthly || rem})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center" title="تذكير بالتقويم"><i class="fa-solid fa-bell text-xs"></i></button>
+              ${!d.noDueDate ? `<button onclick="addMonthlyCalendarReminder('${escapeHtml(d.name)}', ${d.dueDay || 28}, ${d.monthly || rem})" class="w-9 h-9 rounded-xl bg-burntOrange/15 text-burntOrange flex items-center justify-center" title="تذكير بالتقويم"><i class="fa-solid fa-bell text-xs"></i></button>` : ''}
               <button onclick="deleteDebt('${d.id}')" class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center"><i class="fa-solid fa-trash text-xs"></i></button>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    function toggleDebtDateField(noDate) {
+      const wrap = document.getElementById('debt-day-wrapper');
+      if (wrap) wrap.classList.toggle('hidden', !!noDate);
     }
 
     function openDebtModal(editId = null) {
@@ -1596,6 +1619,8 @@
         document.getElementById('debt-paid').value = d.paid;
         document.getElementById('debt-monthly').value = d.monthly || 0;
         document.getElementById('debt-day').value = d.dueDay || 28;
+        document.getElementById('debt-no-date').checked = !!d.noDueDate;
+        toggleDebtDateField(!!d.noDueDate);
         document.getElementById('debt-total-months').value = d.totalMonths || '';
         document.getElementById('debt-paid-months').value = d.paidMonths || 0;
         setDebtType(type);
@@ -1608,6 +1633,8 @@
         document.getElementById('debt-paid').value = '0';
         document.getElementById('debt-monthly').value = '0';
         document.getElementById('debt-day').value = '28';
+        document.getElementById('debt-no-date').checked = false;
+        toggleDebtDateField(false);
         document.getElementById('debt-total-months').value = '';
         document.getElementById('debt-paid-months').value = '0';
         setDebtType('debt');
@@ -1654,6 +1681,7 @@
       const type = document.getElementById('debt-type').value || 'debt';
       const name = document.getElementById('debt-name').value.trim();
       const total = parseFloat(document.getElementById('debt-total').value) || 0;
+      const noDueDate = !!document.getElementById('debt-no-date')?.checked;
       const dueDay = Math.min(31, Math.max(1, parseInt(document.getElementById('debt-day').value, 10) || 28));
       if (!name || total <= 0) return;
 
@@ -1672,7 +1700,7 @@
         monthly = parseFloat(document.getElementById('debt-monthly').value) || 0;
       }
 
-      const payload = { name, type, total, paid, monthly, dueDay, totalMonths, paidMonths };
+      const payload = { name, type, total, paid, monthly, dueDay, noDueDate, totalMonths, paidMonths };
 
       if (id) {
         const idx = appState.debts.findIndex(d => d.id === id);
