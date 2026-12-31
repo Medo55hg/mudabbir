@@ -189,6 +189,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="manualSyncNow()" class="p-2 rounded-xl bg-beige dark:bg-stone-800 text-olive dark:text-gold border border-gold/40 hover:bg-gold/20 transition" title="تحديث ومزامنة البيانات الآن">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
           <button onclick="openGuideModal()" class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-gold/20 text-olive-dark dark:text-gold border border-gold/50 hover:bg-gold/30 transition text-xs font-extrabold" title="دليل الأقسام وطريقة الدخول">
             <i data-lucide="help-circle" class="w-4 h-4"></i>
             <span class="hidden sm:inline">دليل التطبيق</span>
@@ -313,6 +316,7 @@
     let activeHouseFilter = 'الكل';
     let treeZoom = 1;
     let pendingImages = {};
+    let syncIntervalId = null;
 
     function handleImageFile(input, key, previewId, maxW = 720, quality = 0.72) {
       const file = input.files && input.files[0];
@@ -618,12 +622,69 @@
     }
 
     function logoutToAuth() {
+      if (syncIntervalId) { clearInterval(syncIntervalId); syncIntervalId = null; }
       session = null;
       localStorage.removeItem(STORAGE_KEY_SESSION);
       document.getElementById('main-app').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
       renderSavedFamilies();
       lucide.createIcons();
+    }
+
+    async function syncFromCloud(silent = true) {
+      if (!session || !CLOUD_API_URL) return;
+      const oldFam = getCurrentFamily();
+      const oldNotifCount = oldFam ? (oldFam.notifications || []).length : 0;
+      const oldPostsCount = oldFam ? (oldFam.posts || []).length : 0;
+      const freshFam = await pullFamilyFromCloud(session.code);
+      if (!freshFam) {
+        if (!silent) showToast('تعذر الاتصال بالسحابة حالياً', 'error');
+        return;
+      }
+      const newNotifCount = (freshFam.notifications || []).length;
+      const newPostsCount = (freshFam.posts || []).length;
+      if (newPostsCount > oldPostsCount || newNotifCount > oldNotifCount) {
+        const latestNotif = freshFam.notifications && freshFam.notifications[0];
+        if (latestNotif && newNotifCount > oldNotifCount) {
+          showToast(`إشعار جديد: ${latestNotif.text}`);
+        } else {
+          showToast('وصلت تحديثات جديدة من العائلة');
+        }
+        renderSection();
+      } else if (!silent) {
+        renderSection();
+        showToast('تم التحديث – كل البيانات محدّثة');
+      }
+      updateNotifBadge();
+    }
+
+    function manualSyncNow() {
+      syncFromCloud(false);
+    }
+
+    function startAutoSync() {
+      if (syncIntervalId) clearInterval(syncIntervalId);
+      syncIntervalId = setInterval(() => {
+        if (session && !document.hidden) syncFromCloud(true);
+      }, 10000);
+    }
+
+    function enterApp() {
+      const fam = getCurrentFamily();
+      if (!fam) return logoutToAuth();
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      document.getElementById('header-family-name').textContent = fam.name;
+      document.getElementById('header-family-code').textContent = fam.code;
+      document.getElementById('sidebar-user-name').textContent = session.userName;
+      document.getElementById('sidebar-role-badge').textContent = session.isAdmin ? 'مدير' : 'عضو';
+      document.getElementById('sidebar-family-meta').textContent = `${fam.name} • ${fam.members.length} عضو`;
+      document.getElementById('drawer-family-name').textContent = fam.name;
+      document.getElementById('drawer-user-name').textContent = `${session.userName} (${session.isAdmin ? 'مدير' : 'عضو'})`;
+      currentSection = 'home';
+      renderNav(); renderSection(); updateNotifBadge();
+      startAutoSync();
+      syncFromCloud(true);
     }
 
     function enterApp() {
@@ -743,7 +804,7 @@
           <article class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border ${p.pinned?'border-gold':'border-beige dark:border-stone-800'}">
             <div class="flex items-center justify-between mb-2">
               <div><span class="font-extrabold text-sm">${escapeHtml(p.author)}</span><span class="text-[11px] text-stone-500 mr-2">${p.time}</span></div>
-              ${session.isAdmin ? `<button onclick="togglePinPost(${p.id})" class="text-xs font-bold text-olive dark:text-gold">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button>` : ''}
+              ${session.isAdmin ? `<div class="flex items-center gap-2"><button onclick="togglePinPost(${p.id})" class="text-xs font-bold text-olive dark:text-gold">${p.pinned?'إلغاء التثبيت':'تثبيت'}</button><button onclick="deletePost(${p.id})" class="text-xs font-bold text-rose-600 hover:underline">حذف</button></div>` : ''}
             </div>
             <p class="text-sm leading-relaxed mb-3 whitespace-pre-wrap">${escapeHtml(p.content)}</p>
             ${p.image ? `<img src="${escapeHtml(p.image)}" class="rounded-2xl max-h-80 w-full object-cover mb-3" />` : ''}
@@ -771,6 +832,7 @@
       showToast('تم نشر المشاركة'); renderSection();
     }
     function togglePinPost(id) { updateCurrentFamily((fam) => { const p = fam.posts.find((x) => x.id === id); if (p) p.pinned = !p.pinned; }); renderSection(); }
+    function deletePost(id) { updateCurrentFamily((fam) => { fam.posts = fam.posts.filter((x) => x.id !== id); }); showToast('تم حذف المنشور'); renderSection(); }
     function toggleLikePost(id) { updateCurrentFamily((fam) => { const p = fam.posts.find((x) => x.id === id); if (!p) return; const i = p.likes.indexOf(session.userName); if (i === -1) p.likes.push(session.userName); else p.likes.splice(i, 1); }); renderSection(); }
     function addComment(id) { const txt = document.getElementById(`cmt-${id}`).value.trim(); if (!txt) return; updateCurrentFamily((fam) => { const p = fam.posts.find((x) => x.id === id); if (p) p.comments.push({ author: session.userName, text: txt }); }); renderSection(); }
 
@@ -818,37 +880,38 @@
           const yes = Object.values(ev.rsvps).filter((v)=>v==='yes').length;
           const no = Object.values(ev.rsvps).filter((v)=>v==='no').length;
           const days = Math.max(0, Math.ceil((new Date(ev.date)-new Date().setHours(0,0,0,0))/86400000));
-          return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-2"><div><span class="text-[11px] font-bold bg-gold/20 text-olive dark:text-gold px-2.5 py-0.5 rounded-full">${escapeHtml(ev.type)}</span><h3 class="font-extrabold text-lg mt-1">${escapeHtml(ev.title)}</h3></div><div class="bg-olive text-gold rounded-2xl px-3 py-1.5 text-center"><div class="text-lg font-black leading-none">${days}</div><div class="text-[10px]">يوم</div></div></div><div class="text-xs text-stone-500 space-y-1 mb-4"><div>التاريخ: ${ev.date} • الساعة: ${formatTime12h(ev.time)}</div><div>الموقع: ${escapeHtml(ev.location)}</div></div><div class="flex items-center justify-between pt-3 border-t border-beige dark:border-stone-800"><span class="text-xs font-bold">${yes} حاضر • ${no} معتذر</span><div class="flex gap-2"><button onclick="setRsvp(${ev.id},'yes')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='yes'?'bg-emerald-600 text-white':'bg-beige dark:bg-stone-800'}">سأحضر</button><button onclick="setRsvp(${ev.id},'no')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='no'?'bg-rose-600 text-white':'bg-beige dark:bg-stone-800'}">أعتذر</button></div></div></div>`;
+          return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-2"><div><span class="text-[11px] font-bold bg-gold/20 text-olive dark:text-gold px-2.5 py-0.5 rounded-full">${escapeHtml(ev.type)}</span><h3 class="font-extrabold text-lg mt-1">${escapeHtml(ev.title)}</h3></div><div class="flex items-center gap-2"><div class="bg-olive text-gold rounded-2xl px-3 py-1.5 text-center"><div class="text-lg font-black leading-none">${days}</div><div class="text-[10px]">يوم</div></div>${session.isAdmin?`<button onclick="deleteEvent(${ev.id})" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold" title="حذف المناسبة">✕</button>`:''}</div></div><div class="text-xs text-stone-500 space-y-1 mb-4"><div>التاريخ: ${ev.date} • الساعة: ${formatTime12h(ev.time)}</div><div>الموقع: ${escapeHtml(ev.location)}</div></div><div class="flex items-center justify-between pt-3 border-t border-beige dark:border-stone-800"><span class="text-xs font-bold">${yes} حاضر • ${no} معتذر</span><div class="flex gap-2"><button onclick="setRsvp(${ev.id},'yes')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='yes'?'bg-emerald-600 text-white':'bg-beige dark:bg-stone-800'}">سأحضر</button><button onclick="setRsvp(${ev.id},'no')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='no'?'bg-rose-600 text-white':'bg-beige dark:bg-stone-800'}">أعتذر</button></div></div></div>`;
         }).join('')}</div>` : emptyState('calendar-days', 'لا توجد مناسبات حالياً', 'أضف أول مناسبة عائلية ليتمكن الجميع من تأكيد الحضور.')}`;
     }
     function openAddEventModal() { openModal('إضافة مناسبة جديدة', `<div class="space-y-3"><input id="ev-title" type="text" placeholder="عنوان المناسبة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="ev-type" type="text" placeholder="نوعها (زواج، عيد، عزيمة...)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><div class="grid grid-cols-2 gap-2"><input id="ev-date" type="date" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="ev-time" type="time" value="20:00" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /></div><input id="ev-loc" type="text" placeholder="الموقع" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="saveEvent()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">حفظ المناسبة</button></div>`); }
     function saveEvent() { const title = document.getElementById('ev-title').value.trim(); const date = document.getElementById('ev-date').value; if (!title||!date) return showToast('أدخل العنوان والتاريخ','error'); updateCurrentFamily((fam)=>fam.events.unshift({id:Date.now(),title,type:document.getElementById('ev-type').value.trim()||'تجمع عائلي',date,time:document.getElementById('ev-time').value||'20:00',location:document.getElementById('ev-loc').value.trim()||'يحدد لاحقاً',rsvps:{[session.userName]:'yes'}})); pushNotification('events',`مناسبة جديدة: ${title}`); closeModal(); renderSection(); }
     function setRsvp(id, status) { updateCurrentFamily((fam)=>{const ev=fam.events.find((e)=>e.id===id); if(ev) ev.rsvps[session.userName]=status;}); renderSection(); }
+    function deleteEvent(id) { updateCurrentFamily((fam)=>{fam.events=fam.events.filter((e)=>e.id!==id);}); showToast('تم حذف المناسبة'); renderSection(); }
 
     function renderQattah(fam) {
       return `${sectionHeader('wallet', 'القطات والمصاريف المشتركة', 'تقسيم المبالغ ومتابعة المساهمات بسهولة', `<button onclick="openAddQattahModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">قطة جديدة</button>`)}
-        ${fam.qattahs.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.qattahs.map((q)=>{const paid=q.participants.filter((p)=>p.paid).reduce((a,b)=>a+b.share,0); const pct=Math.round((paid/(q.total||1))*100); return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between mb-2"><h3 class="font-extrabold text-olive dark:text-gold">${escapeHtml(q.title)}</h3><span class="font-black">${q.total} ر.س</span></div><div class="text-xs font-bold flex justify-between mb-1"><span class="text-emerald-700">المدفوع: ${paid} ر.س (${pct}%)</span><span class="text-rose-600">المتبقي: ${q.total-paid} ر.س</span></div><div class="w-full h-2.5 bg-beige dark:bg-stone-800 rounded-full overflow-hidden mb-3"><div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div></div><div class="space-y-2">${q.participants.map((p,idx)=>`<div class="flex items-center justify-between p-2.5 rounded-xl bg-cream dark:bg-stone-800"><span class="text-xs font-bold">${escapeHtml(p.name)} (${p.share} ر.س)</span><button onclick="toggleQattahPaid(${q.id},${idx})" class="px-3 py-1 rounded-xl text-xs font-bold ${p.paid?'bg-emerald-100 text-emerald-800':'bg-olive text-gold'}">${p.paid?'تم السداد':'تسجيل سداد'}</button></div>`).join('')}</div></div>`;}).join('')}</div>` : emptyState('wallet', 'لا توجد قطات مسجلة', 'أنشئ أول قطة لتقسيم المصاريف المشتركة بين أفراد العائلة.')}`;
+        ${fam.qattahs.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.qattahs.map((q)=>{const paid=q.participants.filter((p)=>p.paid).reduce((a,b)=>a+b.share,0); const pct=Math.round((paid/(q.total||1))*100); return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-center mb-2"><h3 class="font-extrabold text-olive dark:text-gold">${escapeHtml(q.title)}</h3><div class="flex items-center gap-2"><span class="font-black">${q.total} ر.س</span>${session.isAdmin?`<button onclick="deleteQattah(${q.id})" class="text-xs font-bold text-rose-600">حذف</button>`:''}</div></div><div class="text-xs font-bold flex justify-between mb-1"><span class="text-emerald-700">المدفوع: ${paid} ر.س (${pct}%)</span><span class="text-rose-600">المتبقي: ${q.total-paid} ر.س</span></div><div class="w-full h-2.5 bg-beige dark:bg-stone-800 rounded-full overflow-hidden mb-3"><div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div></div><div class="space-y-2">${q.participants.map((p,idx)=>`<div class="flex items-center justify-between p-2.5 rounded-xl bg-cream dark:bg-stone-800"><span class="text-xs font-bold">${escapeHtml(p.name)} (${p.share} ر.س)</span><button onclick="toggleQattahPaid(${q.id},${idx})" class="px-3 py-1 rounded-xl text-xs font-bold ${p.paid?'bg-emerald-100 text-emerald-800':'bg-olive text-gold'}">${p.paid?'تم السداد':'تسجيل سداد'}</button></div>`).join('')}</div></div>`;}).join('')}</div>` : emptyState('wallet', 'لا توجد قطات مسجلة', 'أنشئ أول قطة لتقسيم المصاريف المشتركة بين أفراد العائلة.')}`;
     }
     function openAddQattahModal() { openModal('إنشاء قطة جديدة', `<div class="space-y-3"><input id="qt-title" type="text" placeholder="عنوان القطة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="qt-total" type="number" placeholder="المبلغ الإجمالي (ريال)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="qt-names" type="text" placeholder="أسماء المشاركين مفصولة بفاصلة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="saveQattah()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">إنشاء وتقسيم بالتساوي</button></div>`); }
     function saveQattah() { const title=document.getElementById('qt-title').value.trim(); const total=parseFloat(document.getElementById('qt-total').value); const names=document.getElementById('qt-names').value.split(',').map((s)=>s.trim()).filter(Boolean); if(!title||!total||!names.length) return showToast('أكمل جميع الحقول','error'); const share=Math.round(total/names.length); updateCurrentFamily((fam)=>fam.qattahs.unshift({id:Date.now(),title,total,participants:names.map((n)=>({name:n,share,paid:false}))})); pushNotification('qattah',`قطة جديدة: ${title}`); closeModal(); renderSection(); }
     function toggleQattahPaid(qId, idx) { updateCurrentFamily((fam)=>{const q=fam.qattahs.find((x)=>x.id===qId); if(q) q.participants[idx].paid=!q.participants[idx].paid;}); renderSection(); }
+    function deleteQattah(id) { updateCurrentFamily((fam)=>{fam.qattahs=fam.qattahs.filter((x)=>x.id!==id);}); showToast('تم حذف القطة'); renderSection(); }
 
-    function renderMemories(fam) { return `${sectionHeader('images','الذكريات والألبومات','حفظ صور ومناسبات العائلة',`<button onclick="openAddMemoryModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة ذكرى</button>`)}${fam.memories.length?`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${fam.memories.map((m)=>`<div class="bg-white dark:bg-[#1C241B] rounded-3xl overflow-hidden border border-beige dark:border-stone-800">${m.img?`<img src="${m.img}" class="w-full h-44 object-cover" />`:''}<div class="p-4"><div class="text-[11px] font-bold text-gold-dark dark:text-gold">${escapeHtml(m.year)} • ${escapeHtml(m.occasion)}</div><h4 class="font-extrabold text-sm mt-0.5">${escapeHtml(m.title)}</h4></div></div>`).join('')}</div>`:emptyState('images','الألبوم فارغ حالياً','أضف أول صورة أو ذكرى عائلية.')}`; }
+    function renderMemories(fam) { return `${sectionHeader('images','الذكريات والألبومات','حفظ صور ومناسبات العائلة',`<button onclick="openAddMemoryModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة ذكرى</button>`)}${fam.memories.length?`<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${fam.memories.map((m)=>`<div class="bg-white dark:bg-[#1C241B] rounded-3xl overflow-hidden border border-beige dark:border-stone-800">${m.img?`<img src="${m.img}" class="w-full h-44 object-cover" />`:''}<div class="p-4 flex items-center justify-between gap-2"><div><div class="text-[11px] font-bold text-gold-dark dark:text-gold">${escapeHtml(m.year)} • ${escapeHtml(m.occasion)}</div><h4 class="font-extrabold text-sm mt-0.5">${escapeHtml(m.title)}</h4></div>${session.isAdmin?`<button onclick="deleteMemory(${m.id})" class="text-xs font-bold text-rose-600">حذف</button>`:''}</div></div>`).join('')}</div>`:emptyState('images','الألبوم فارغ حالياً','أضف أول صورة أو ذكرى عائلية.')}`; }
     function openAddMemoryModal() { clearPendingImage('memory','mem-img-preview'); openModal('إضافة ذكرى جديدة', `<div class="space-y-3"><div id="mem-img-preview" class="hidden flex justify-center"></div><label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-beige dark:bg-stone-800 border border-dashed border-gold text-olive dark:text-gold text-xs font-bold cursor-pointer"><i data-lucide="image-plus" class="w-4 h-4"></i> اختيار صورة من الاستديو<input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'memory','mem-img-preview',800,0.72)" /></label><input id="mem-title" type="text" placeholder="عنوان الذكرى" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" /><button onclick="saveMemory()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">حفظ الذكرى</button></div>`); }
     function saveMemory() { const title=document.getElementById('mem-title').value.trim(); if(!title) return; updateCurrentFamily((fam)=>fam.memories.unshift({id:Date.now(),title,year:new Date().getFullYear(),occasion:'عامة',img:pendingImages.memory||''})); clearPendingImage('memory','mem-img-preview'); closeModal(); renderSection(); }
+    function deleteMemory(id) { updateCurrentFamily((fam)=>{fam.memories=fam.memories.filter((x)=>x.id!==id);}); showToast('تم حذف الذكرى'); renderSection(); }
 
-    function renderHomeRequests(fam) { return `${sectionHeader('shopping-basket','طلبات البيت','قوائم مشتريات مشتركة')}<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800 mb-4 flex flex-wrap gap-2"><input id="hr-item" type="text" placeholder="المنتج..." class="flex-1 rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2 text-sm" /><button onclick="addHomeReq()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة</button></div>${fam.homeRequests.length?`<div class="space-y-2">${fam.homeRequests.map((r)=>`<button onclick="toggleHomeReq(${r.id})" class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#1C241B] border border-beige dark:border-stone-800 text-right"><span class="font-bold text-sm ${r.done?'line-through text-stone-400':''}">${escapeHtml(r.item)}</span></button>`).join('')}</div>`:emptyState('shopping-basket','القائمة فارغة','أضف أول طلب أو منتج.')}`; }
+    function renderHomeRequests(fam) { return `${sectionHeader('shopping-basket','طلبات البيت','قوائم مشتريات مشتركة')}<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800 mb-4 flex flex-wrap gap-2"><input id="hr-item" type="text" placeholder="المنتج..." class="flex-1 rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2 text-sm" /><button onclick="addHomeReq()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة</button></div>${fam.homeRequests.length?`<div class="space-y-2">${fam.homeRequests.map((r)=>`<div class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#1C241B] border border-beige dark:border-stone-800"><button onclick="toggleHomeReq(${r.id})" class="flex-1 text-right font-bold text-sm ${r.done?'line-through text-stone-400':''}">${escapeHtml(r.item)}</button>${session.isAdmin?`<button onclick="deleteHomeReq(${r.id})" class="text-xs font-bold text-rose-600 mr-2">حذف</button>`:''}</div>`).join('')}</div>`:emptyState('shopping-basket','القائمة فارغة','أضف أول طلب أو منتج.')}`; }
     function addHomeReq() { const item=document.getElementById('hr-item').value.trim(); if(!item) return; updateCurrentFamily((fam)=>fam.homeRequests.unshift({id:Date.now(),item,done:false})); renderSection(); }
     function toggleHomeReq(id) { updateCurrentFamily((fam)=>{const r=fam.homeRequests.find((x)=>x.id===id); if(r) r.done=!r.done;}); renderSection(); }
+    function deleteHomeReq(id) { updateCurrentFamily((fam)=>{fam.homeRequests=fam.homeRequests.filter((x)=>x.id!==id);}); showToast('تم حذف الطلب'); renderSection(); }
 
-    function renderPolls(fam) { return `${sectionHeader('bar-chart-3','التصويت والاستفتاءات','اتخاذ القرارات العائلية',`<button onclick="openAddPollModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">استفتاء جديد</button>`)}${fam.polls.length?`<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.polls.map((p)=>{const total=p.options.reduce((a,b)=>a+b.voters.length,0)||1; return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><h3 class="font-extrabold text-base mb-3">${escapeHtml(p.question)}</h3><div class="space-y-2">${p.options.map((o,idx)=>{const pct=Math.round((o.voters.length/total)*100); return `<button onclick="votePoll(${p.id},${idx})" class="w-full text-right p-3 rounded-2xl border border-beige dark:border-stone-700"><div class="flex justify-between text-xs font-bold mb-1"><span>${escapeHtml(o.label)}</span><span>${pct}% (${o.voters.length})</span></div><div class="w-full h-2 bg-beige dark:bg-stone-800 rounded-full overflow-hidden"><div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div></div></button>`;}).join('')}</div></div>`;}).join('')}</div>`:emptyState('bar-chart-3','لا توجد استفتاءات حالياً','أنشئ أول استفتاء لأخذ رأي العائلة.')}`; }
+    function renderPolls(fam) { return `${sectionHeader('bar-chart-3','التصويت والاستفتاءات','اتخاذ القرارات العائلية',`<button onclick="openAddPollModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">استفتاء جديد</button>`)}${fam.polls.length?`<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.polls.map((p)=>{const total=p.options.reduce((a,b)=>a+b.voters.length,0)||1; return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-3"><h3 class="font-extrabold text-base">${escapeHtml(p.question)}</h3>${session.isAdmin?`<button onclick="deletePoll(${p.id})" class="text-xs font-bold text-rose-600">حذف</button>`:''}</div><div class="space-y-2">${p.options.map((o,idx)=>{const pct=Math.round((o.voters.length/total)*100); return `<button onclick="votePoll(${p.id},${idx})" class="w-full text-right p-3 rounded-2xl border border-beige dark:border-stone-700"><div class="flex justify-between text-xs font-bold mb-1"><span>${escapeHtml(o.label)}</span><span>${pct}% (${o.voters.length})</span></div><div class="w-full h-2 bg-beige dark:bg-stone-800 rounded-full overflow-hidden"><div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div></div></button>`;}).join('')}</div></div>`;}).join('')}</div>`:emptyState('bar-chart-3','لا توجد استفتاءات حالياً','أنشئ أول استفتاء لأخذ رأي العائلة.')}`; }
     function openAddPollModal() { openModal('إنشاء استفتاء جديد', `<div class="space-y-3"><input id="pl-q" type="text" placeholder="سؤال الاستفتاء" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="pl-opts" type="text" placeholder="الخيارات مفصولة بفاصلة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="savePoll()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">نشر الاستفتاء</button></div>`); }
     function savePoll() { const q=document.getElementById('pl-q').value.trim(); const opts=document.getElementById('pl-opts').value.split(',').map((s)=>s.trim()).filter(Boolean); if(!q||opts.length<2) return; updateCurrentFamily((fam)=>fam.polls.unshift({id:Date.now(),question:q,options:opts.map((label)=>({label,voters:[]}))})); closeModal(); renderSection(); }
     function votePoll(pId, idx) { updateCurrentFamily((fam)=>{const p=fam.polls.find((x)=>x.id===pId); if(!p) return; p.options.forEach((o)=>{o.voters=o.voters.filter((u)=>u!==session.userName);}); p.options[idx].voters.push(session.userName);}); renderSection(); }
-
-    function renderTakaful(fam) { return `${sectionHeader('heart-handshake','التكافل العائلي','مبادرات التعاون والهدايا الجماعية')}${emptyState('heart-handshake','لا توجد مبادرات حالياً','مساحة جاهزة لمبادرات العائلة.')}`; }
-    function renderDirectory(fam) { return `${sectionHeader('book-user','دليل العائلة','الأعضاء المسجلون بالكود')}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${fam.members.map((m)=>`<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800"><div class="font-extrabold text-sm text-olive dark:text-gold">${escapeHtml(m.name)}</div><div class="text-xs text-stone-500">${m.isAdmin?'مدير العائلة':'عضو'}</div></div>`).join('')}</div>`; }
-    function renderAchievements(fam) { return `${sectionHeader('award','الإنجازات والتهاني','الاحتفاء بالنجاحات والمناسبات السعيدة')}${emptyState('award','لا توجد تهاني بعد','شاركوا إنجازات العائلة هنا.')}`; }
+    function deletePoll(id) { updateCurrentFamily((fam)=>{fam.polls=fam.polls.filter((x)=>x.id!==id);}); showToast('تم حذف الاستفتاء'); renderSection(); }
     function renderGames(fam) { return `${sectionHeader('trophy','المسابقات والترفيه','التنافس والأسئلة العائلية')}${emptyState('trophy','لا توجد أسئلة بعد','ابدأ بإضافة أول مسابقة.')}`; }
     function renderTrips(fam) { return `${sectionHeader('plane','الرحلات العائلية','تخطيط الوجهات والأنشطة')}${emptyState('plane','لا توجد رحلات مخططة','أضف أول رحلة عائلية.')}`; }
 
@@ -863,14 +926,47 @@
     function renderAdmin(fam) {
       if (!session.isAdmin) return emptyState('shield','صلاحية الإدارة مطلوبة','سجّل الدخول بنفس كود العائلة مع رمز الإدارة السري (PIN).');
       return `${sectionHeader('shield','لوحة الإدارة',`إدارة مساحة ${escapeHtml(fam.name)}`)}
-        <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3 max-w-xl">
-          <h3 class="font-extrabold text-olive dark:text-gold">كود انضمام العائلة</h3>
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-beige dark:bg-stone-800 border border-gold/40">
-            <span class="font-black text-lg tracking-widest" dir="ltr">${fam.code}</span>
-            <button onclick="copyFamilyCode()" class="px-3.5 py-1.5 rounded-xl bg-olive text-gold text-xs font-bold">نسخ</button>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3">
+            <h3 class="font-extrabold text-olive dark:text-gold">كود انضمام العائلة</h3>
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-beige dark:bg-stone-800 border border-gold/40">
+              <span class="font-black text-lg tracking-widest" dir="ltr">${fam.code}</span>
+              <button onclick="copyFamilyCode()" class="px-3.5 py-1.5 rounded-xl bg-olive text-gold text-xs font-bold">نسخ</button>
+            </div>
+            <div class="text-xs text-stone-500">الأعضاء المسجلون: ${fam.members.length}</div>
           </div>
-          <div class="text-xs text-stone-500">الأعضاء المسجلون: ${fam.members.length}</div>
+          <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3">
+            <h3 class="font-extrabold text-olive dark:text-gold">إدارة الأعضاء والصلاحيات</h3>
+            <div class="space-y-2 max-h-80 overflow-y-auto">
+              ${fam.members.map((m, idx) => `
+                <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-cream dark:bg-stone-800 border border-beige dark:border-stone-700">
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm truncate">${escapeHtml(m.name)}</div>
+                    <div class="text-[11px] ${m.isAdmin?'text-olive dark:text-gold font-bold':'text-stone-500'}">${m.isAdmin?'مدير':'عضو'}</div>
+                  </div>
+                  ${m.name !== session.userName ? `
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="toggleMemberAdmin(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${m.isAdmin?'bg-amber-100 text-amber-800':'bg-olive text-gold'}">${m.isAdmin?'إزالة الإدارة':'ترقية لمدير'}</button>
+                      <button onclick="removeMember(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700">حذف</button>
+                    </div>` : `<span class="text-[11px] font-bold text-stone-400">أنت</span>`}
+                </div>`).join('')}
+            </div>
+          </div>
         </div>`;
+    }
+    function toggleMemberAdmin(idx) {
+      updateCurrentFamily((fam) => {
+        if (fam.members[idx]) fam.members[idx].isAdmin = !fam.members[idx].isAdmin;
+      });
+      showToast('تم تحديث صلاحية العضو');
+      renderSection();
+    }
+    function removeMember(idx) {
+      updateCurrentFamily((fam) => {
+        fam.members.splice(idx, 1);
+      });
+      showToast('تم حذف العضو من العائلة');
+      renderSection();
     }
 
     function initAppIconAndManifest() {
