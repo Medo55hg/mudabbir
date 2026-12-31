@@ -891,6 +891,34 @@
           return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-2"><div><span class="text-[11px] font-bold bg-gold/20 text-olive dark:text-gold px-2.5 py-0.5 rounded-full">${escapeHtml(ev.type)}</span><h3 class="font-extrabold text-lg mt-1">${escapeHtml(ev.title)}</h3></div><div class="flex items-center gap-2"><div class="bg-olive text-gold rounded-2xl px-3 py-1.5 text-center"><div class="text-lg font-black leading-none">${days}</div><div class="text-[10px]">يوم</div></div>${session.isAdmin?`<button onclick="deleteEvent(${ev.id})" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold" title="حذف المناسبة">✕</button>`:''}</div></div><div class="text-xs text-stone-500 space-y-1 mb-4"><div>التاريخ: ${ev.date} • الساعة: ${formatTime12h(ev.time)}</div><div>الموقع: ${escapeHtml(ev.location)}</div></div><div class="flex items-center justify-between pt-3 border-t border-beige dark:border-stone-800"><span class="text-xs font-bold">${yes} حاضر • ${no} معتذر</span><div class="flex gap-2"><button onclick="setRsvp(${ev.id},'yes')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='yes'?'bg-emerald-600 text-white':'bg-beige dark:bg-stone-800'}">سأحضر</button><button onclick="setRsvp(${ev.id},'no')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='no'?'bg-rose-600 text-white':'bg-beige dark:bg-stone-800'}">أعتذر</button></div></div></div>`;
         }).join('')}</div>` : emptyState('calendar-days', 'لا توجد مناسبات حالياً', 'أضف أول مناسبة عائلية ليتمكن الجميع من تأكيد الحضور.')}`;
     }
+
+    function renderQattah(fam) {
+      return `${sectionHeader('wallet', 'القطات والمصاريف', 'تنظيم المساهمات المالية ومتابعة المدفوع والمتبقي', `<button onclick="openAddQattahModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">قطة جديدة</button>`)}
+        ${fam.qattahs.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.qattahs.map((q) => {
+          const paidTotal = (q.participants || []).filter((p) => p.paid).reduce((a, b) => a + (Number(b.share) || 0), 0);
+          const pct = q.total ? Math.min(100, Math.round((paidTotal / q.total) * 100)) : 0;
+          return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800">
+            <div class="flex justify-between items-start gap-2 mb-3">
+              <div>
+                <h3 class="font-extrabold text-base text-olive dark:text-gold">${escapeHtml(q.title)}</h3>
+                <div class="text-xs text-stone-500 mt-0.5">الإجمالي: ${q.total} ريال • المدفوع: ${paidTotal} ريال (${pct}%)</div>
+              </div>
+              ${session.isAdmin ? `<button onclick="deleteQattah(${q.id})" class="text-xs font-bold text-rose-600 hover:underline">حذف</button>` : ''}
+            </div>
+            <div class="w-full h-2 bg-beige dark:bg-stone-800 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-olive dark:bg-gold transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="space-y-1.5">
+              ${(q.participants || []).map((p, idx) => `
+                <button onclick="toggleQattahPaid(${q.id}, ${idx})" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold border transition ${p.paid ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' : 'bg-cream dark:bg-stone-800 border-beige dark:border-stone-700'}">
+                  <span>${escapeHtml(p.name)}</span>
+                  <span>${p.share} ريال • ${p.paid ? 'مدفوع ✓' : 'غير مدفوع'}</span>
+                </button>`).join('')}
+            </div>
+          </div>`;
+        }).join('')}</div>` : emptyState('wallet', 'لا توجد قطات حالياً', 'أنشئ أول قطة عائلية وافصل بين الأسماء بنقطة ( . ).')}`;
+    }
+
     function openAddQattahModal() { openModal('إنشاء قطة جديدة', `<div class="space-y-3"><input id="qt-title" type="text" placeholder="عنوان القطة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="qt-total" type="number" placeholder="المبلغ الإجمالي (ريال)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="qt-names" type="text" placeholder="أسماء المشاركين مفصولة بنقطة (مثال: أحمد . محمد . خالد)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="saveQattah()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">إنشاء وتقسيم بالتساوي</button></div>`); }
     function saveQattah() {
       const title = document.getElementById('qt-title').value.trim();
