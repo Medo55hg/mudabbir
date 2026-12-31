@@ -296,15 +296,15 @@
       { id: 'events', label: 'المناسبات والتجمعات', icon: 'calendar-days', desc: 'إنشاء المناسبات بتوقيت 12 ساعة، العد التنازلي، وتأكيد الحضور أو الاعتذار.' },
       { id: 'qattah', label: 'القطات والمصاريف', icon: 'wallet', desc: 'تنظيم المساهمات المالية، التقسيم بالتساوي أو مخصص، ومتابعة المدفوع والمتبقي.' },
       { id: 'memories', label: 'الذكريات والألبومات', icon: 'images', desc: 'حفظ الصور والذكريات مصنفة حسب السنة والمناسبة مع التعليقات.' },
-      { id: 'homeRequests', label: 'طلبات البيت', icon: 'shopping-basket', desc: 'قوائم مشتريات مشتركة مقسمة حسب كل منزل مع الأولويات.' },
+      { id: 'homeRequests', label: 'طلبات البيت', icon: 'shopping-basket', desc: 'قوائم مشتريات مشتركة توضّح اسم الطالب والكمية المطلوبة.' },
       { id: 'polls', label: 'التصويت والاستفتاءات', icon: 'bar-chart-3', desc: 'إنشاء استفتاءات عائلية (علنية أو مجهولة) وعرض النسب المباشرة.' },
       { id: 'takaful', label: 'التكافل العائلي', icon: 'heart-handshake', desc: 'مبادرات التعاون والهدايا الجماعية وأهداف الدعم مع حماية الخصوصية.' },
       { id: 'directory', label: 'دليل العائلة', icon: 'book-user', desc: 'قائمة الأعضاء المسجلين وإضافة معلومات التواصل والمدينة والمهنة والمهارات.' },
       { id: 'achievements', label: 'الإنجازات والتهاني', icon: 'award', desc: 'بطاقات تهنئة للتخرج والوظائف والترقيات والزواج والمواليد.' },
-      { id: 'games', label: 'المسابقات والترفيه', icon: 'trophy', desc: 'إضافة أسئلة ثقافية أو عائلية والإجابة عليها مع لوحة نقاط.' },
+      { id: 'games', label: 'المسابقات والترفيه', icon: 'trophy', desc: 'إضافة أسئلة ثقافية أو عائلية (للمدير) والإجابة عليها للجميع مع لوحة نقاط.' },
       { id: 'trips', label: 'الرحلات العائلية', icon: 'plane', desc: 'تخطيط الرحلات، جدول الأنشطة، قائمة التجهيزات والمصاريف.' },
       { id: 'notifications', label: 'الإشعارات والتذكيرات', icon: 'bell', desc: 'مركز التنبيهات الموحد، تفعيل إشعارات الجهاز، وتخصيص الفئات.' },
-      { id: 'admin', label: 'لوحة الإدارة', icon: 'shield', desc: 'إدارة كود العائلة، الأعضاء، تفعيل الأقسام، النسخ الاحتياطي وسجل النشاط.' },
+      { id: 'admin', label: 'لوحة الإدارة', icon: 'shield', desc: 'إدارة كود العائلة، الأعضاء، الطرد، ترقية المشرفين، وتفعيل الأقسام.' },
     ];
 
     const STORAGE_KEY_FAMILIES = 'lammatna_families_v2';
@@ -314,7 +314,6 @@
     let session = null;
     let currentSection = 'home';
     let fontScale = 1;
-    let activeHouseFilter = 'الكل';
     let treeZoom = 1;
     let pendingImages = {};
     let syncIntervalId = null;
@@ -405,7 +404,7 @@
         slogan: 'مهما بعدت المسافات، لمّتنا تجمعنا',
         createdAt: new Date().toISOString(),
         members: [{ name: adminName, isAdmin: true, status: 'approved', joinedAt: new Date().toISOString(), city: '', job: '', phone: '', relation: 'مدير العائلة' }],
-        pendingMembers: [],
+        kickedMembers: [],
         enabledSections: { majlis: true, tree: true, events: true, qattah: true, memories: true, homeRequests: true, polls: true, takaful: true, directory: true, achievements: true, games: true, trips: true },
         posts: [], tree: [], events: [], qattahs: [], memories: [], homeRequests: [],
         polls: [], takaful: [], directory: [], achievements: [], questions: [],
@@ -506,7 +505,7 @@
       const fam = getCurrentFamily();
       const badge = document.getElementById('notif-badge');
       if (!fam || !badge) return;
-      const unread = fam.notifications.filter((n) => !n.read).length;
+      const unread = (fam.notifications || []).filter((n) => !n.read).length;
       badge.textContent = unread;
       if (unread > 0) { badge.classList.remove('hidden'); badge.classList.add('flex'); }
       else { badge.classList.add('hidden'); badge.classList.remove('flex'); }
@@ -519,8 +518,8 @@
             <h4 class="font-extrabold text-olive dark:text-gold mb-2">طريقة الدخول والتسجيل بالكود</h4>
             <ul class="space-y-1.5 text-xs sm:text-sm leading-relaxed">
               <li>• <b>إنشاء عائلة جديدة:</b> اكتب اسمك واسم العائلة وحدد رمزاً سرياً للإدارة (PIN)، وسيتم توليد كود خاص بعائلتك (مثال: <code dir="ltr" class="font-bold">LAMMA-XXXX</code>).</li>
-              <li>• <b>انضمام فرد جديد:</b> يكتب اسمه ويدخل نفس كود العائلة لينضم مباشرة بدون الحاجة لإنشاء حساب أو بريد إلكتروني.</li>
-              <li>• <b>دخول المدير:</b> بنفس كود العائلة مع إدخال رمز الإدارة السري (PIN) تظهر له صلاحيات «لوحة الإدارة».</li>
+              <li>• <b>انضمام فرد جديد:</b> يكتب اسمه ويدخل نفس كود العائلة لينضم مباشرة وفوراً.</li>
+              <li>• <b>دخول المدير:</b> بنفس كود العائلة مع إدخال رمز الإدارة السري (PIN) تظهر له صلاحيات «لوحة الإدارة» مع إمكانية طرد أي عضو أو ترقيته.</li>
             </ul>
           </div>
           <div>
@@ -590,7 +589,11 @@
 
       const updatedAll = loadAllFamilies();
       const targetFam = updatedAll[code] || fam;
-      if (!Array.isArray(targetFam.pendingMembers)) targetFam.pendingMembers = [];
+      if (!Array.isArray(targetFam.kickedMembers)) targetFam.kickedMembers = [];
+
+      if (targetFam.kickedMembers.includes(userName) && !isAdmin) {
+        return showToast('تم طرد هذا الاسم من العائلة بواسطة الإدارة.', 'error');
+      }
 
       const existing = targetFam.members.find((m) => m.name === userName);
       if (existing) {
@@ -599,22 +602,20 @@
         saveAllFamilies(updatedAll);
         pushFamilyToCloud(code, targetFam);
         session = { code, userName, isAdmin: isAdmin || Boolean(existing.isAdmin) };
-      } else if (isAdmin) {
-        targetFam.members.push({ name: userName, isAdmin: true, status: 'approved', joinedAt: new Date().toISOString(), city: '', job: '', phone: '', relation: 'مدير العائلة' });
+      } else {
+        targetFam.members.push({
+          name: userName,
+          isAdmin: isAdmin,
+          status: 'approved',
+          joinedAt: new Date().toISOString(),
+          city: '', job: '', phone: '',
+          relation: isAdmin ? 'مدير العائلة' : 'عضو'
+        });
         updatedAll[code] = targetFam;
         saveAllFamilies(updatedAll);
-        session = { code, userName, isAdmin: true };
-        pushNotification('members', `انضم مدير جديد إلى العائلة: ${userName}`);
-      } else {
-        const alreadyPending = targetFam.pendingMembers.find((m) => m.name === userName);
-        if (!alreadyPending) {
-          targetFam.pendingMembers.push({ name: userName, requestedAt: new Date().toISOString(), time: formatNow12h() });
-          updatedAll[code] = targetFam;
-          saveAllFamilies(updatedAll);
-          session = { code, userName, isAdmin: false };
-          pushNotification('members', `طلب انضمام جديد من «${userName}» بانتظار موافقة الإدارة`);
-        }
-        return showToast('تم إرسال طلب انضمامك! بانتظار قبول المدير من لوحة الإدارة.');
+        session = { code, userName, isAdmin };
+        pushFamilyToCloud(code, targetFam);
+        pushNotification('members', `انضم «${userName}» إلى العائلة`);
       }
 
       localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
@@ -650,13 +651,18 @@
       const oldFam = getCurrentFamily();
       const oldNotifCount = oldFam ? (oldFam.notifications || []).length : 0;
       const oldPostsCount = oldFam ? (oldFam.posts || []).length : 0;
-      const oldPendingCount = oldFam ? ((oldFam.pendingMembers || []).length) : 0;
       const freshFam = await pullFamilyFromCloud(session.code);
       if (!freshFam) {
         if (!silent) showToast('تعذر الاتصال بالسحابة حالياً', 'error');
         return;
       }
-      // تحديث صلاحية المدير تلقائياً من السحابة حتى لا تختفي
+
+      if (Array.isArray(freshFam.kickedMembers) && freshFam.kickedMembers.includes(session.userName) && !session.isAdmin) {
+        showToast('تم طردك من العائلة بواسطة الإدارة.', 'error');
+        logoutToAuth();
+        return;
+      }
+
       const me = (freshFam.members || []).find((m) => m.name === session.userName);
       if (me && Boolean(me.isAdmin) !== Boolean(session.isAdmin)) {
         session.isAdmin = Boolean(me.isAdmin);
@@ -666,8 +672,7 @@
       }
       const newNotifCount = (freshFam.notifications || []).length;
       const newPostsCount = (freshFam.posts || []).length;
-      const newPendingCount = (freshFam.pendingMembers || []).length;
-      if (newPostsCount > oldPostsCount || newNotifCount > oldNotifCount || newPendingCount > oldPendingCount) {
+      if (newPostsCount > oldPostsCount || newNotifCount > oldNotifCount) {
         const latestNotif = freshFam.notifications && freshFam.notifications[0];
         if (latestNotif && newNotifCount > oldNotifCount) {
           showToast(`إشعار جديد: ${latestNotif.text}`);
@@ -682,9 +687,7 @@
       updateNotifBadge();
     }
 
-    function manualSyncNow() {
-      syncFromCloud(false);
-    }
+    function manualSyncNow() { syncFromCloud(false); }
 
     function startAutoSync() {
       if (syncIntervalId) clearInterval(syncIntervalId);
@@ -884,12 +887,49 @@
     function renderEvents(fam) {
       return `${sectionHeader('calendar-days', 'المناسبات والتجمعات', 'تنظيم اللقاءات بتوقيت 12 ساعة وتأكيد الحضور', `<button onclick="openAddEventModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">مناسبة جديدة</button>`)}
         ${fam.events.length ? `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.events.map((ev) => {
-          const rsvp = ev.rsvps[session.userName] || '';
-          const yes = Object.values(ev.rsvps).filter((v)=>v==='yes').length;
-          const no = Object.values(ev.rsvps).filter((v)=>v==='no').length;
+          const rsvps = ev.rsvps || {};
+          const rsvp = rsvps[session.userName] || '';
+          const yes = Object.values(rsvps).filter((v)=>v==='yes').length;
+          const no = Object.values(rsvps).filter((v)=>v==='no').length;
           const days = Math.max(0, Math.ceil((new Date(ev.date)-new Date().setHours(0,0,0,0))/86400000));
-          return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-2"><div><span class="text-[11px] font-bold bg-gold/20 text-olive dark:text-gold px-2.5 py-0.5 rounded-full">${escapeHtml(ev.type)}</span><h3 class="font-extrabold text-lg mt-1">${escapeHtml(ev.title)}</h3></div><div class="flex items-center gap-2"><div class="bg-olive text-gold rounded-2xl px-3 py-1.5 text-center"><div class="text-lg font-black leading-none">${days}</div><div class="text-[10px]">يوم</div></div>${session.isAdmin?`<button onclick="deleteEvent(${ev.id})" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold" title="حذف المناسبة">✕</button>`:''}</div></div><div class="text-xs text-stone-500 space-y-1 mb-4"><div>التاريخ: ${ev.date} • الساعة: ${formatTime12h(ev.time)}</div><div>الموقع: ${escapeHtml(ev.location)}</div></div><div class="flex items-center justify-between pt-3 border-t border-beige dark:border-stone-800"><span class="text-xs font-bold">${yes} حاضر • ${no} معتذر</span><div class="flex gap-2"><button onclick="setRsvp(${ev.id},'yes')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='yes'?'bg-emerald-600 text-white':'bg-beige dark:bg-stone-800'}">سأحضر</button><button onclick="setRsvp(${ev.id},'no')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='no'?'bg-rose-600 text-white':'bg-beige dark:bg-stone-800'}">أعتذر</button></div></div></div>`;
+          return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-2"><div><span class="text-[11px] font-bold bg-gold/20 text-olive dark:text-gold px-2.5 py-0.5 rounded-full">${escapeHtml(ev.type || 'تجمع عائلي')}</span><h3 class="font-extrabold text-lg mt-1">${escapeHtml(ev.title)}</h3></div><div class="flex items-center gap-2"><div class="bg-olive text-gold rounded-2xl px-3 py-1.5 text-center"><div class="text-lg font-black leading-none">${days}</div><div class="text-[10px]">يوم</div></div>${session.isAdmin?`<button onclick="deleteEvent(${ev.id})" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-xs font-bold" title="حذف المناسبة">✕</button>`:''}</div></div><div class="text-xs text-stone-500 space-y-1 mb-4"><div>التاريخ: ${ev.date} • الساعة: ${formatTime12h(ev.time)}</div><div>الموقع: ${escapeHtml(ev.location || 'يحدد لاحقاً')}</div></div><div class="flex items-center justify-between pt-3 border-t border-beige dark:border-stone-800"><span class="text-xs font-bold">${yes} حاضر • ${no} معتذر</span><div class="flex gap-2"><button onclick="setRsvp(${ev.id},'yes')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='yes'?'bg-emerald-600 text-white':'bg-beige dark:bg-stone-800'}">سأحضر</button><button onclick="setRsvp(${ev.id},'no')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${rsvp==='no'?'bg-rose-600 text-white':'bg-beige dark:bg-stone-800'}">أعتذر</button></div></div></div>`;
         }).join('')}</div>` : emptyState('calendar-days', 'لا توجد مناسبات حالياً', 'أضف أول مناسبة عائلية ليتمكن الجميع من تأكيد الحضور.')}`;
+    }
+    function openAddEventModal() {
+      openModal('إضافة مناسبة جديدة', `<div class="space-y-3">
+        <input id="ev-title" type="text" placeholder="عنوان المناسبة (مثال: جمعة الاستراحة)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+        <input id="ev-type" type="text" placeholder="النوع (زواج، عزيمة، عيد، استراحة...)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ev-date" type="date" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+          <input id="ev-time" type="time" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+        </div>
+        <input id="ev-loc" type="text" placeholder="الموقع" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+        <button onclick="saveEvent()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">حفظ المناسبة</button>
+      </div>`);
+    }
+    function saveEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const date = document.getElementById('ev-date').value;
+      if (!title || !date) return showToast('أدخل عنوان المناسبة والتاريخ', 'error');
+      const type = document.getElementById('ev-type').value.trim() || 'تجمع عائلي';
+      const time = document.getElementById('ev-time').value || '20:00';
+      const location = document.getElementById('ev-loc').value.trim() || 'يحدد لاحقاً';
+      updateCurrentFamily((fam) => fam.events.unshift({ id: Date.now(), title, type, date, time, location, rsvps: {} }));
+      pushNotification('events', `مناسبة جديدة: ${title} بتاريخ ${date}`);
+      closeModal(); showToast('تمت إضافة المناسبة'); renderSection();
+    }
+    function setRsvp(id, status) {
+      updateCurrentFamily((fam) => {
+        const ev = fam.events.find((x) => x.id === id);
+        if (!ev) return;
+        if (!ev.rsvps) ev.rsvps = {};
+        ev.rsvps[session.userName] = status;
+      });
+      renderSection();
+    }
+    function deleteEvent(id) {
+      updateCurrentFamily((fam) => { fam.events = fam.events.filter((x) => x.id !== id); });
+      showToast('تم حذف المناسبة'); renderSection();
     }
 
     function renderQattah(fam) {
@@ -938,14 +978,51 @@
     function saveMemory() { const title=document.getElementById('mem-title').value.trim(); if(!title) return; updateCurrentFamily((fam)=>fam.memories.unshift({id:Date.now(),title,year:new Date().getFullYear(),occasion:'عامة',img:pendingImages.memory||''})); clearPendingImage('memory','mem-img-preview'); closeModal(); renderSection(); }
     function deleteMemory(id) { updateCurrentFamily((fam)=>{fam.memories=fam.memories.filter((x)=>x.id!==id);}); showToast('تم حذف الذكرى'); renderSection(); }
 
-    function renderHomeRequests(fam) { return `${sectionHeader('shopping-basket','طلبات البيت','قوائم مشتريات مشتركة')}<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800 mb-4 flex flex-wrap gap-2"><input id="hr-item" type="text" placeholder="المنتج..." class="flex-1 rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2 text-sm" /><button onclick="addHomeReq()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة</button></div>${fam.homeRequests.length?`<div class="space-y-2">${fam.homeRequests.map((r)=>`<div class="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-[#1C241B] border border-beige dark:border-stone-800"><button onclick="toggleHomeReq(${r.id})" class="flex-1 text-right font-bold text-sm ${r.done?'line-through text-stone-400':''}">${escapeHtml(r.item)}</button>${session.isAdmin?`<button onclick="deleteHomeReq(${r.id})" class="text-xs font-bold text-rose-600 mr-2">حذف</button>`:''}</div>`).join('')}</div>`:emptyState('shopping-basket','القائمة فارغة','أضف أول طلب أو منتج.')}`; }
-    function addHomeReq() { const item=document.getElementById('hr-item').value.trim(); if(!item) return; updateCurrentFamily((fam)=>fam.homeRequests.unshift({id:Date.now(),item,done:false})); renderSection(); }
+    function renderHomeRequests(fam) {
+      return `${sectionHeader('shopping-basket','طلبات البيت والمقاضي','قوائم مشتريات مشتركة توضّح اسم الطالب والكمية المطلوبة')}
+        <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800 mb-4 grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <input id="hr-item" type="text" placeholder="المنتج أو الطلب..." class="sm:col-span-6 rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+          <input id="hr-qty" type="text" placeholder="الكمية (مثال: 2 كرتون)" class="sm:col-span-4 rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+          <button onclick="addHomeReq()" class="sm:col-span-2 px-4 py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">إضافة</button>
+        </div>
+        ${fam.homeRequests.length ? `<div class="space-y-2">${fam.homeRequests.map((r) => `
+          <div class="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-white dark:bg-[#1C241B] border border-beige dark:border-stone-800">
+            <button onclick="toggleHomeReq(${r.id})" class="flex-1 text-right">
+              <div class="font-bold text-sm ${r.done ? 'line-through text-stone-400' : 'text-stone-800 dark:text-stone-100'}">${escapeHtml(r.item)}</div>
+              <div class="text-[11px] text-stone-500 mt-0.5 flex flex-wrap items-center gap-2">
+                <span class="font-bold text-olive dark:text-gold">الكمية: ${escapeHtml(r.qty || '1')}</span>
+                <span>•</span>
+                <span>بواسطة: <b>${escapeHtml(r.requester || 'غير محدد')}</b></span>
+                ${r.time ? `<span>• ${r.time}</span>` : ''}
+              </div>
+            </button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="toggleHomeReq(${r.id})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${r.done ? 'bg-emerald-100 text-emerald-800' : 'bg-beige dark:bg-stone-800 text-stone-600 dark:text-stone-300'}">${r.done ? 'تم الشراء ✓' : 'قيد الطلب'}</button>
+              ${session.isAdmin ? `<button onclick="deleteHomeReq(${r.id})" class="text-xs font-bold text-rose-600">حذف</button>` : ''}
+            </div>
+          </div>`).join('')}</div>` : emptyState('shopping-basket','القائمة فارغة','أضف أول طلب أو منتج مع الكمية ليظهر للجميع.')}`;
+    }
+    function addHomeReq() {
+      const item = document.getElementById('hr-item').value.trim();
+      const qty = document.getElementById('hr-qty').value.trim() || '1';
+      if (!item) return showToast('اكتب اسم الطلب أولاً', 'error');
+      updateCurrentFamily((fam) => fam.homeRequests.unshift({
+        id: Date.now(),
+        item,
+        qty,
+        requester: session.userName,
+        time: formatNow12h(),
+        done: false
+      }));
+      pushNotification('general', `طلب مقاضي جديد من ${session.userName}: ${item} (${qty})`);
+      renderSection();
+    }
     function toggleHomeReq(id) { updateCurrentFamily((fam)=>{const r=fam.homeRequests.find((x)=>x.id===id); if(r) r.done=!r.done;}); renderSection(); }
     function deleteHomeReq(id) { updateCurrentFamily((fam)=>{fam.homeRequests=fam.homeRequests.filter((x)=>x.id!==id);}); showToast('تم حذف الطلب'); renderSection(); }
 
     function renderPolls(fam) { return `${sectionHeader('bar-chart-3','التصويت والاستفتاءات','اتخاذ القرارات العائلية',`<button onclick="openAddPollModal()" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">استفتاء جديد</button>`)}${fam.polls.length?`<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${fam.polls.map((p)=>{const total=p.options.reduce((a,b)=>a+b.voters.length,0)||1; return `<div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800"><div class="flex justify-between items-start gap-2 mb-3"><h3 class="font-extrabold text-base">${escapeHtml(p.question)}</h3>${session.isAdmin?`<button onclick="deletePoll(${p.id})" class="text-xs font-bold text-rose-600">حذف</button>`:''}</div><div class="space-y-2">${p.options.map((o,idx)=>{const pct=Math.round((o.voters.length/total)*100); return `<button onclick="votePoll(${p.id},${idx})" class="w-full text-right p-3 rounded-2xl border border-beige dark:border-stone-700"><div class="flex justify-between text-xs font-bold mb-1"><span>${escapeHtml(o.label)}</span><span>${pct}% (${o.voters.length})</span></div><div class="w-full h-2 bg-beige dark:bg-stone-800 rounded-full overflow-hidden"><div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div></div></button>`;}).join('')}</div></div>`;}).join('')}</div>`:emptyState('bar-chart-3','لا توجد استفتاءات حالياً','أنشئ أول استفتاء لأخذ رأي العائلة.')}`; }
-    function openAddPollModal() { openModal('إنشاء استفتاء جديد', `<div class="space-y-3"><input id="pl-q" type="text" placeholder="سؤال الاستفتاء" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="pl-opts" type="text" placeholder="الخيارات مفصولة بفاصلة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="savePoll()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">نشر الاستفتاء</button></div>`); }
-    function savePoll() { const q=document.getElementById('pl-q').value.trim(); const opts=document.getElementById('pl-opts').value.split(',').map((s)=>s.trim()).filter(Boolean); if(!q||opts.length<2) return; updateCurrentFamily((fam)=>fam.polls.unshift({id:Date.now(),question:q,options:opts.map((label)=>({label,voters:[]}))})); closeModal(); renderSection(); }
+    function openAddPollModal() { openModal('إنشاء استفتاء جديد', `<div class="space-y-3"><input id="pl-q" type="text" placeholder="سؤال الاستفتاء" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><input id="pl-opts" type="text" placeholder="الخيارات مفصولة بفاصلة أو نقطة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" /><button onclick="savePoll()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">نشر الاستفتاء</button></div>`); }
+    function savePoll() { const q=document.getElementById('pl-q').value.trim(); const opts=document.getElementById('pl-opts').value.split(/[.،,]/).map((s)=>s.trim()).filter(Boolean); if(!q||opts.length<2) return showToast('أدخل السؤال وخيارين على الأقل','error'); updateCurrentFamily((fam)=>fam.polls.unshift({id:Date.now(),question:q,options:opts.map((label)=>({label,voters:[]}))})); pushNotification('polls', `استفتاء جديد: ${q}`); closeModal(); renderSection(); }
     function votePoll(pId, idx) { updateCurrentFamily((fam)=>{const p=fam.polls.find((x)=>x.id===pId); if(!p) return; p.options.forEach((o)=>{o.voters=o.voters.filter((u)=>u!==session.userName);}); p.options[idx].voters.push(session.userName);}); renderSection(); }
     function deletePoll(id) { updateCurrentFamily((fam)=>{fam.polls=fam.polls.filter((x)=>x.id!==id);}); showToast('تم حذف الاستفتاء'); renderSection(); }
 
@@ -1098,7 +1175,7 @@
 
     function renderAdmin(fam) {
       if (!session.isAdmin) return emptyState('shield','صلاحية الإدارة مطلوبة','سجّل الدخول بنفس كود العائلة مع رمز الإدارة السري (PIN).');
-      const pending = fam.pendingMembers || [];
+      const kicked = fam.kickedMembers || [];
       return `${sectionHeader('shield','لوحة الإدارة',`إدارة مساحة ${escapeHtml(fam.name)}`)}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3">
@@ -1107,19 +1184,16 @@
               <span class="font-black text-lg tracking-widest" dir="ltr">${fam.code}</span>
               <button onclick="copyFamilyCode()" class="px-3.5 py-1.5 rounded-xl bg-olive text-gold text-xs font-bold">نسخ</button>
             </div>
-            <div class="text-xs text-stone-500">الأعضاء المعتمدون: ${fam.members.length} • طلبات بانتظار القبول: ${pending.length}</div>
+            <div class="text-xs text-stone-500">الأعضاء الحاليون: ${fam.members.length} • المطرودون: ${kicked.length}</div>
           </div>
 
-          <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-gold/50 space-y-3">
-            <h3 class="font-extrabold text-olive dark:text-gold">طلبات الانضمام المعلقة (${pending.length})</h3>
-            ${pending.length ? `<div class="space-y-2 max-h-60 overflow-y-auto">${pending.map((p, idx) => `
-              <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-beige/50 dark:bg-stone-800 border border-gold/40">
-                <div><div class="font-bold text-sm">${escapeHtml(p.name)}</div><div class="text-[11px] text-stone-500">${p.time || ''}</div></div>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="approvePendingMember(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">قبول</button>
-                  <button onclick="rejectPendingMember(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 text-white">رفض</button>
-                </div>
-              </div>`).join('')}</div>` : `<div class="text-xs text-stone-500 py-2">لا توجد طلبات انضمام معلقة حالياً.</div>`}
+          <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3">
+            <h3 class="font-extrabold text-olive dark:text-gold">قائمة المطرودين (${kicked.length})</h3>
+            ${kicked.length ? `<div class="space-y-2 max-h-48 overflow-y-auto">${kicked.map((name, idx) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
+                <span class="font-bold text-xs">${escapeHtml(name)}</span>
+                <button onclick="unbanMember(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-600 text-white">السماح بالعودة</button>
+              </div>`).join('')}</div>` : `<div class="text-xs text-stone-500 py-2">لا يوجد أعضاء مطرودون حالياً.</div>`}
           </div>
 
           <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-5 border border-beige dark:border-stone-800 space-y-3 lg:col-span-2">
@@ -1134,31 +1208,12 @@
                   ${m.name !== session.userName ? `
                     <div class="flex items-center gap-1.5 shrink-0">
                       <button onclick="toggleMemberAdmin(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${m.isAdmin?'bg-amber-100 text-amber-800':'bg-olive text-gold'}">${m.isAdmin?'إزالة الإدارة':'ترقية لمدير'}</button>
-                      <button onclick="removeMember(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700">حذف</button>
+                      <button onclick="kickMember(${idx})" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-600 text-white">طرد من العائلة</button>
                     </div>` : `<span class="text-[11px] font-bold text-stone-400">أنت</span>`}
                 </div>`).join('')}
             </div>
           </div>
         </div>`;
-    }
-    function approvePendingMember(idx) {
-      let approvedName = '';
-      updateCurrentFamily((fam) => {
-        if (!fam.pendingMembers || !fam.pendingMembers[idx]) return;
-        const p = fam.pendingMembers.splice(idx, 1)[0];
-        approvedName = p.name;
-        fam.members.push({ name: p.name, isAdmin: false, status: 'approved', joinedAt: new Date().toISOString(), city: '', job: '', phone: '', relation: '' });
-      });
-      if (approvedName) pushNotification('members', `تم قبول انضمام «${approvedName}» إلى العائلة`);
-      showToast('تم قبول العضو بنجاح');
-      renderSection();
-    }
-    function rejectPendingMember(idx) {
-      updateCurrentFamily((fam) => {
-        if (fam.pendingMembers && fam.pendingMembers[idx]) fam.pendingMembers.splice(idx, 1);
-      });
-      showToast('تم رفض طلب الانضمام');
-      renderSection();
     }
     function toggleMemberAdmin(idx) {
       updateCurrentFamily((fam) => {
@@ -1167,11 +1222,27 @@
       showToast('تم تحديث صلاحية العضو');
       renderSection();
     }
-    function removeMember(idx) {
+    function kickMember(idx) {
+      let kickedName = '';
       updateCurrentFamily((fam) => {
+        const m = fam.members[idx];
+        if (!m) return;
+        kickedName = m.name;
         fam.members.splice(idx, 1);
+        if (!Array.isArray(fam.kickedMembers)) fam.kickedMembers = [];
+        if (!fam.kickedMembers.includes(kickedName)) fam.kickedMembers.push(kickedName);
       });
-      showToast('تم حذف العضو من العائلة');
+      if (kickedName) pushNotification('members', `تم طرد «${kickedName}» من العائلة بواسطة الإدارة`);
+      showToast(`تم طرد «${kickedName}» من العائلة`);
+      renderSection();
+    }
+    function unbanMember(idx) {
+      updateCurrentFamily((fam) => {
+        if (Array.isArray(fam.kickedMembers) && fam.kickedMembers[idx] !== undefined) {
+          fam.kickedMembers.splice(idx, 1);
+        }
+      });
+      showToast('تم السماح للعضو بالعودة والدخول بالكود');
       renderSection();
     }
 
