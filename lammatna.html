@@ -2,9 +2,14 @@
 <html lang="ar" dir="rtl" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#556B2F" />
-  <title>لمّتنا – Lammatna | مهما بعدت المسافات، لمّتنا تجمعنا</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="لمتنا" />
+  <meta name="application-name" content="لمتنا" />
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23556B2F'/%3E%3Crect x='10' y='10' width='160' height='160' rx='30' fill='none' stroke='%23C8A951' stroke-width='4' stroke-opacity='0.6'/%3E%3Cpath d='M42 94L90 50l48 44v44a8 8 0 0 1-8 8H50a8 8 0 0 1-8-8V94z' fill='none' stroke='%23C8A951' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M74 146v-36a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v36' fill='none' stroke='%23C8A951' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link id="apple-icon" rel="apple-touch-icon" sizes="180x180" href="" />
+  <title>لمتنا</title>
   <!-- Google Font: Cairo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -39,8 +44,11 @@
   </script>
   <style>
     :root { --font-scale: 1; }
-    html { font-size: calc(16px * var(--font-scale)); scroll-behavior: smooth; }
-    body { font-family: 'Cairo', sans-serif; }
+    html { font-size: calc(16px * var(--font-scale)); scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Cairo', sans-serif; touch-action: manipulation; }
+    /* منع تقريب iOS Safari التلقائي عند التركيز على الحقول */
+    input, select, textarea { font-size: 16px !important; }
+    .safe-bottom { padding-bottom: max(0.55rem, env(safe-area-inset-bottom)); }
     .sadu-strip {
       background-image:
         linear-gradient(135deg, rgba(200,169,81,0.35) 25%, transparent 25%),
@@ -68,6 +76,33 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(200,169,81,0.5); border-radius: 999px; }
+
+    /* Visual Branching Family Tree (CSS Connectors) */
+    .ft-root-wrap { display: inline-flex; flex-direction: column; align-items: center; }
+    .ft-children {
+      display: flex; justify-content: center; gap: 1rem;
+      padding-top: 24px; position: relative;
+    }
+    .ft-children::before {
+      content: ''; position: absolute; top: 0; left: 50%;
+      width: 2px; height: 24px; background: #C8A951; transform: translateX(-50%);
+    }
+    .ft-branch {
+      display: flex; flex-direction: column; align-items: center;
+      position: relative; padding: 20px 6px 0;
+    }
+    .ft-branch::before, .ft-branch::after {
+      content: ''; position: absolute; top: 0; width: 50%; height: 20px;
+      border-top: 2px solid #C8A951;
+    }
+    .ft-branch::before { right: 50%; }
+    .ft-branch::after { left: 50%; border-right: 2px solid #C8A951; }
+    .ft-branch:only-child::before, .ft-branch:only-child::after { display: none; }
+    .ft-branch:only-child { padding-top: 0; }
+    .ft-branch:first-child::before { border-top: none; }
+    .ft-branch:last-child::after { border-top: none; }
+    .ft-branch:last-child::before { border-left: 2px solid #C8A951; border-top-left-radius: 8px; }
+    .ft-branch:first-child::after { border-top-right-radius: 8px; }
   </style>
 </head>
 <body class="bg-cream text-stone-800 dark:bg-[#141A13] dark:text-stone-100 min-h-screen transition-colors duration-200 overflow-x-hidden">
@@ -270,27 +305,27 @@
       </div>
 
       <!-- Main Content -->
-      <main class="flex-1 min-w-0 p-4 sm:p-6 pb-24 lg:pb-8">
+      <main class="flex-1 min-w-0 p-4 sm:p-6 pb-28 lg:pb-8">
         <div id="app-content" class="max-w-6xl mx-auto"></div>
       </main>
     </div>
 
-    <!-- Mobile Bottom Bar -->
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C241B]/95 backdrop-blur-md border-t border-beige dark:border-stone-800 px-2 py-1.5 flex items-center justify-around shadow-lg">
-      <button onclick="navigate('home')" class="bottom-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" data-sec="home">
-        <i data-lucide="home" class="w-5 h-5"></i><span>الرئيسية</span>
+    <!-- Mobile Bottom Bar (Larger & Touch-Friendly) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#1C241B]/95 backdrop-blur-md border-t border-beige dark:border-stone-800 px-2 pt-2 safe-bottom flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
+      <button onclick="navigate('home')" class="bottom-btn flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold" data-sec="home">
+        <i data-lucide="home" class="w-6 h-6"></i><span>الرئيسية</span>
       </button>
-      <button onclick="navigate('majlis')" class="bottom-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" data-sec="majlis">
-        <i data-lucide="message-square" class="w-5 h-5"></i><span>المجلس</span>
+      <button onclick="navigate('majlis')" class="bottom-btn flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold" data-sec="majlis">
+        <i data-lucide="message-square" class="w-6 h-6"></i><span>المجلس</span>
       </button>
-      <button onclick="navigate('events')" class="bottom-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" data-sec="events">
-        <i data-lucide="calendar-days" class="w-5 h-5"></i><span>المناسبات</span>
+      <button onclick="navigate('events')" class="bottom-btn flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold" data-sec="events">
+        <i data-lucide="calendar-days" class="w-6 h-6"></i><span>المناسبات</span>
       </button>
-      <button onclick="navigate('qattah')" class="bottom-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold" data-sec="qattah">
-        <i data-lucide="wallet" class="w-5 h-5"></i><span>القطات</span>
+      <button onclick="navigate('qattah')" class="bottom-btn flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold" data-sec="qattah">
+        <i data-lucide="wallet" class="w-6 h-6"></i><span>القطات</span>
       </button>
-      <button onclick="toggleDrawer(true)" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold text-stone-500">
-        <i data-lucide="layout-grid" class="w-5 h-5"></i><span>المزيد</span>
+      <button onclick="toggleDrawer(true)" class="flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold text-stone-500">
+        <i data-lucide="layout-grid" class="w-6 h-6"></i><span>المزيد</span>
       </button>
     </nav>
   </div>
@@ -337,10 +372,42 @@
     let currentSection = 'home';
     let fontScale = 1;
     let activeHouseFilter = 'الكل';
+    let treeZoom = 1;
+    let pendingImages = {}; // { key: compressedDataUrl }
 
-    // =========================================================
-    // 2. LocalStorage Helpers (Zero Mock Data)
-    // =========================================================
+    // ضغط الصور المرفوعة من الاستديو عبر Canvas قبل الحفظ في localStorage
+    function handleImageFile(input, key, previewId, maxW = 720, quality = 0.72) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          pendingImages[key] = dataUrl;
+          const prev = document.getElementById(previewId);
+          if (prev) {
+            prev.innerHTML = `<img src="${dataUrl}" class="max-h-36 rounded-xl object-cover border border-gold/40 shadow-sm" />`;
+            prev.classList.remove('hidden');
+          }
+          showToast('تم تحميل الصورة من الاستديو');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPendingImage(key, previewId) {
+      delete pendingImages[key];
+      const prev = document.getElementById(previewId);
+      if (prev) { prev.innerHTML = ''; prev.classList.add('hidden'); }
+    }
+
     function loadAllFamilies() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_KEY_FAMILIES)) || {};
@@ -719,7 +786,7 @@
 
       document.querySelectorAll('.bottom-btn').forEach((btn) => {
         const active = btn.dataset.sec === currentSection;
-        btn.className = `bottom-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${active ? 'text-olive dark:text-gold bg-beige dark:bg-stone-800' : 'text-stone-500'}`;
+        btn.className = `bottom-btn flex flex-col items-center justify-center gap-1 min-w-[60px] min-h-[58px] px-2 py-1.5 rounded-2xl text-[12px] font-bold transition ${active ? 'text-olive dark:text-gold bg-beige dark:bg-stone-800' : 'text-stone-500'}`;
       });
       lucide.createIcons();
     }
@@ -865,15 +932,20 @@
       return `
         ${sectionHeader('message-square', 'مجلس العائلة', 'مساحة التواصل الخاصة، المنشورات، الصور والتعليقات')}
         <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 sm:p-5 border border-beige dark:border-stone-800 mb-5">
-          <textarea id="post-content" rows="3" placeholder="اكتب منشوراً أو إعلاناً للعائلة..." class="w-full rounded-2xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-gold resize-none"></textarea>
+          <textarea id="post-content" rows="3" placeholder="اكتب منشوراً أو إعلاناً للعائلة..." class="w-full rounded-2xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 p-3 text-base focus:outline-none focus:ring-2 focus:ring-gold resize-none"></textarea>
+          <div id="post-img-preview" class="hidden mt-2"></div>
           <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
-            <div class="flex items-center gap-2">
-              <input id="post-image" type="url" placeholder="رابط صورة (اختياري)" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-1.5 text-xs w-44" />
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-beige dark:bg-stone-800 border border-gold/40 text-olive dark:text-gold text-xs font-bold cursor-pointer hover:bg-gold/20">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                <span>صورة من الاستديو</span>
+                <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'post','post-img-preview')" />
+              </label>
               <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
                 <input id="post-announce" type="checkbox" class="accent-olive" /> إعلان عائلي
               </label>
             </div>
-            <button onclick="addPost()" class="px-5 py-2 rounded-xl bg-olive text-gold font-bold text-sm">نشر</button>
+            <button onclick="addPost()" class="px-5 py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">نشر</button>
           </div>
         </div>
         ${fam.posts.length ? `<div class="space-y-4">${[...fam.posts].sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0)).map((p) => `
@@ -906,26 +978,169 @@
     function addPost() {
       const content = document.getElementById('post-content').value.trim();
       if (!content) return showToast('اكتب نص المنشور أولاً', 'error');
-      const image = document.getElementById('post-image').value.trim();
+      const image = pendingImages.post || '';
       const isAnnouncement = document.getElementById('post-announce').checked;
       updateCurrentFamily((fam) => fam.posts.unshift({
         id: Date.now(), author: session.userName, content, image, isAnnouncement,
         pinned: false, time: formatNow12h(), likes: [], comments: []
       }));
+      clearPendingImage('post', 'post-img-preview');
       pushNotification('posts', `منشور جديد في المجلس من ${session.userName}`);
       showToast('تم نشر المشاركة');
       renderSection();
     }
-    function togglePinPost(id) {
-      updateCurrentFamily((fam) => { const p = fam.posts.find((x) => x.id === id); if (p) p.pinned = !p.pinned; });
-      renderSection();
+    // ---------- 3. FAMILY TREE (Visual Branching Hierarchy) ----------
+    function renderTree(fam) {
+      const roots = fam.tree.filter((m) => !m.parentId);
+      return `
+        ${sectionHeader('git-fork', 'شجرة العائلة', 'شجرة هرمية متفرعة بخطوط توصيل تربط الآباء والأبناء والأحفاد',
+          `<div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center bg-white dark:bg-[#1C241B] rounded-xl p-1 border border-beige dark:border-stone-800">
+              <button onclick="treeZoom=Math.max(0.6,+(treeZoom-0.1).toFixed(1)); renderSection();" class="px-2.5 py-1 text-xs font-bold">-</button>
+              <span class="px-2 text-xs font-bold">${Math.round(treeZoom*100)}%</span>
+              <button onclick="treeZoom=Math.min(1.3,+(treeZoom+0.1).toFixed(1)); renderSection();" class="px-2.5 py-1 text-xs font-bold">+</button>
+            </div>
+            <button onclick="openAddTreeModal(null)" class="px-4 py-2 rounded-xl bg-olive text-gold font-bold text-sm">إضافة جذر (الأب/الأم)</button>
+          </div>`
+        )}
+        ${roots.length ? `
+          <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 sm:p-6 border border-beige dark:border-stone-800 overflow-x-auto">
+            <div class="min-w-max flex justify-center py-4" style="transform:scale(${treeZoom}); transform-origin:top center;">
+              <div class="flex gap-10 items-start">${roots.map((r) => renderTreeNodeHtml(fam, r)).join('')}</div>
+            </div>
+          </div>
+        ` : emptyState('git-fork', 'ابدأ ببناء شجرة العائلة', 'أضف الأب والأم كجذر رئيسي، ثم أضف الأبناء والزوجات والأحفاد لتتفرع الشجرة بالخطوط تلقائياً.',
+          `<button onclick="openAddTreeModal(null)" class="px-5 py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">إضافة الجذر (الأب والأم)</button>`)}
+      `;
     }
-    function toggleLikePost(id) {
+
+    function renderTreePersonCard(m, isSpouse = false) {
+      return `
+        <div class="w-44 bg-cream dark:bg-stone-800 rounded-2xl p-2.5 border ${m.deceased ? 'border-gold' : 'border-olive/25 dark:border-stone-600'} shadow-sm text-center relative">
+          <div class="w-12 h-12 mx-auto rounded-full overflow-hidden bg-olive/10 border-2 border-gold/50 flex items-center justify-center mb-1.5">
+            ${m.photo ? `<img src="${m.photo}" class="w-full h-full object-cover" />` : `<i data-lucide="user" class="w-6 h-6 text-olive dark:text-gold"></i>`}
+          </div>
+          <div class="font-extrabold text-xs text-olive dark:text-gold truncate">${escapeHtml(m.name)}</div>
+          <div class="text-[10px] text-stone-500 truncate">${escapeHtml(m.relation || '')}${m.birthYear ? ' • ' + escapeHtml(m.birthYear) : ''}</div>
+          ${m.deceased ? '<div class="text-[10px] text-gold-dark font-bold">رحمه الله</div>' : ''}
+          ${!isSpouse ? `
+            <div class="flex items-center justify-center gap-1 mt-2 pt-1.5 border-t border-beige dark:border-stone-700">
+              <button onclick="openAddTreeModal(${m.id})" class="px-2 py-0.5 rounded-lg bg-olive text-gold text-[10px] font-bold">+ ابن/ابنة</button>
+              ${!m.spouseName ? `<button onclick="openAddSpouseModal(${m.id})" class="px-2 py-0.5 rounded-lg bg-gold/25 text-olive dark:text-gold text-[10px] font-bold">+ زوج/ة</button>` : ''}
+              ${session.isAdmin ? `<button onclick="deleteTreeMember(${m.id})" class="px-1.5 py-0.5 rounded-lg text-rose-600 text-[10px]">✕</button>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderTreeNodeHtml(fam, node) {
+      const children = fam.tree.filter((c) => c.parentId === node.id);
+      const coupleHtml = node.spouseName ? `
+        <div class="flex items-center justify-center">
+          ${renderTreePersonCard(node, false)}
+          <div class="w-6 h-0.5 bg-gold shrink-0"></div>
+          ${renderTreePersonCard({ name: node.spouseName, relation: node.spouseRelation || 'الزوج/الزوجة', birthYear: node.spouseBirthYear, photo: node.spousePhoto, deceased: node.spouseDeceased }, true)}
+        </div>
+      ` : renderTreePersonCard(node, false);
+
+      return `
+        <div class="ft-root-wrap">
+          ${coupleHtml}
+          ${children.length ? `
+            <div class="ft-children">
+              ${children.map((ch) => `<div class="ft-branch">${renderTreeNodeHtml(fam, ch)}</div>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function openAddTreeModal(parentId) {
+      clearPendingImage('treePhoto', 'tree-img-preview');
+      openModal(parentId ? 'إضافة ابن / ابنة' : 'إضافة الجذر الرئيسي (الأب والأم)', `
+        <div class="space-y-3">
+          <div id="tree-img-preview" class="hidden flex justify-center"></div>
+          <label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-beige dark:bg-stone-800 border border-dashed border-gold text-olive dark:text-gold text-xs font-bold cursor-pointer">
+            <i data-lucide="image-plus" class="w-4 h-4"></i> رفع صورة من الاستديو (اختياري)
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'treePhoto','tree-img-preview',256,0.75)" />
+          </label>
+          <input id="tr-name" type="text" placeholder="الاسم" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="tr-rel" type="text" placeholder="صلة القرابة" value="${parentId ? 'ابن / ابنة' : 'الأب'}" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+            <input id="tr-year" type="text" placeholder="سنة الميلاد (اختياري)" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          </div>
+          ${!parentId ? `<input id="tr-spouse" type="text" placeholder="اسم الزوج / الزوجة (الأم) اختياري" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />` : ''}
+          <label class="flex items-center gap-2 text-xs font-bold"><input id="tr-dec" type="checkbox" class="accent-olive" /> متوفى (رحمه الله)</label>
+          <button onclick="saveTreeMember(${parentId === null ? 'null' : parentId})" class="w-full py-3 rounded-xl bg-olive text-gold font-bold text-sm">حفظ في الشجرة</button>
+        </div>`);
+    }
+
+    function saveTreeMember(parentId) {
+      const name = document.getElementById('tr-name').value.trim();
+      if (!name) return showToast('أدخل الاسم أولاً', 'error');
+      const spouseInput = document.getElementById('tr-spouse');
+      updateCurrentFamily((fam) => fam.tree.push({
+        id: Date.now(),
+        parentId: parentId || null,
+        name,
+        relation: document.getElementById('tr-rel').value.trim() || (parentId ? 'ابن / ابنة' : 'الأب'),
+        birthYear: document.getElementById('tr-year').value.trim(),
+        photo: pendingImages.treePhoto || '',
+        deceased: document.getElementById('tr-dec').checked,
+        spouseName: spouseInput ? spouseInput.value.trim() : '',
+        spouseRelation: spouseInput && spouseInput.value.trim() ? 'الأم' : '',
+        spousePhoto: '',
+      }));
+      clearPendingImage('treePhoto', 'tree-img-preview');
+      closeModal(); showToast('تمت الإضافة إلى شجرة العائلة'); renderSection();
+    }
+
+    function openAddSpouseModal(nodeId) {
+      clearPendingImage('spousePhoto', 'spouse-img-preview');
+      openModal('إضافة الزوج / الزوجة', `
+        <div class="space-y-3">
+          <div id="spouse-img-preview" class="hidden flex justify-center"></div>
+          <label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-beige dark:bg-stone-800 border border-dashed border-gold text-olive dark:text-gold text-xs font-bold cursor-pointer">
+            <i data-lucide="image-plus" class="w-4 h-4"></i> صورة من الاستديو (اختياري)
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'spousePhoto','spouse-img-preview',256,0.75)" />
+          </label>
+          <input id="sp-name" type="text" placeholder="الاسم" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="sp-rel" type="text" value="الزوج / الزوجة" placeholder="الصفة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="sp-year" type="text" placeholder="سنة الميلاد (اختياري)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <button onclick="saveSpouse(${nodeId})" class="w-full py-3 rounded-xl bg-olive text-gold font-bold text-sm">ربط بالشجرة</button>
+        </div>`);
+    }
+
+    function saveSpouse(nodeId) {
+      const name = document.getElementById('sp-name').value.trim();
+      if (!name) return;
       updateCurrentFamily((fam) => {
-        const p = fam.posts.find((x) => x.id === id);
-        if (!p) return;
-        const idx = p.likes.indexOf(session.userName);
-        if (idx >= 0) p.likes.splice(idx, 1); else p.likes.push(session.userName);
+        const node = fam.tree.find((m) => m.id === nodeId);
+        if (node) {
+          node.spouseName = name;
+          node.spouseRelation = document.getElementById('sp-rel').value.trim() || 'الزوج/الزوجة';
+          node.spouseBirthYear = document.getElementById('sp-year').value.trim();
+          node.spousePhoto = pendingImages.spousePhoto || '';
+        }
+      });
+      clearPendingImage('spousePhoto', 'spouse-img-preview');
+      closeModal(); showToast('تم ربط الزوج/الزوجة بالشجرة'); renderSection();
+    }
+
+    function deleteTreeMember(id) {
+      updateCurrentFamily((fam) => {
+        const toRemove = new Set([id]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          fam.tree.forEach((m) => {
+            if (m.parentId && toRemove.has(m.parentId) && !toRemove.has(m.id)) {
+              toRemove.add(m.id); changed = true;
+            }
+          });
+        }
+        fam.tree = fam.tree.filter((m) => !toRemove.has(m.id));
       });
       renderSection();
     }
@@ -1089,13 +1304,46 @@
               <div class="h-full bg-olive dark:bg-gold" style="width:${pct}%"></div>
             </div>
             <div class="space-y-2">${q.participants.map((p, idx) => `
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream dark:bg-stone-800">
-                <span class="text-xs sm:text-sm font-bold">${escapeHtml(p.name)} (${p.share} ر.س)</span>
-                <button onclick="toggleQattahPaid(${q.id},${idx})" class="px-3 py-1 rounded-xl text-xs font-bold ${p.paid?'bg-emerald-100 text-emerald-800':'bg-olive text-gold'}">${p.paid?'تم السداد':'تسجيل سداد'}</button>
+              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-cream dark:bg-stone-800">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs sm:text-sm font-bold">${escapeHtml(p.name)} (${p.share} ر.س)</span>
+                  ${p.receipt ? `<button onclick="openModal('إيصال التحويل', '<img src=&quot;${p.receipt}&quot; class=&quot;w-full rounded-2xl&quot; />')" class="text-[11px] font-bold text-olive dark:text-gold underline">عرض الإيصال</button>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <label class="px-2.5 py-1 rounded-xl bg-beige dark:bg-stone-700 text-[11px] font-bold cursor-pointer">
+                    إيصال
+                    <input type="file" accept="image/*" class="hidden" onchange="uploadQattahReceipt(this,${q.id},${idx})" />
+                  </label>
+                  <button onclick="toggleQattahPaid(${q.id},${idx})" class="px-3 py-1 rounded-xl text-xs font-bold ${p.paid?'bg-emerald-100 text-emerald-800':'bg-olive text-gold'}">${p.paid?'تم السداد':'تسجيل سداد'}</button>
+                </div>
               </div>`).join('')}</div>
           </div>`;
         }).join('')}</div>` : emptyState('wallet', 'لا توجد قطات مسجلة', 'أنشئ أول قطة لتقسيم المصاريف المشتركة بين أفراد العائلة.')}
       `;
+    }
+    function uploadQattahReceipt(input, qId, idx) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width, h = img.height;
+          if (w > 640) { h = Math.round(h * (640 / w)); w = 640; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          updateCurrentFamily((fam) => {
+            const q = fam.qattahs.find((x) => x.id === qId);
+            if (q && q.participants[idx]) { q.participants[idx].receipt = dataUrl; q.participants[idx].paid = true; }
+          });
+          showToast('تم إرفاق إيصال التحويل من الاستديو');
+          renderSection();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
     }
     function openAddQattahModal() {
       openModal('إنشاء قطة جديدة', `
@@ -1144,15 +1392,20 @@
       `;
     }
     function openAddMemoryModal() {
+      clearPendingImage('memory', 'mem-img-preview');
       openModal('إضافة ذكرى جديدة', `
         <div class="space-y-3">
-          <input id="mem-title" type="text" placeholder="عنوان الذكرى" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+          <div id="mem-img-preview" class="hidden flex justify-center"></div>
+          <label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-beige dark:bg-stone-800 border border-dashed border-gold text-olive dark:text-gold text-xs font-bold cursor-pointer">
+            <i data-lucide="image-plus" class="w-4 h-4"></i> اختيار صورة من الاستديو
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'memory','mem-img-preview',800,0.72)" />
+          </label>
+          <input id="mem-title" type="text" placeholder="عنوان الذكرى" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="mem-year" type="text" placeholder="السنة" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-            <input id="mem-occ" type="text" placeholder="المناسبة" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+            <input id="mem-year" type="text" placeholder="السنة" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+            <input id="mem-occ" type="text" placeholder="المناسبة" class="rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
           </div>
-          <input id="mem-url" type="url" placeholder="رابط صورة (اختياري)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-          <textarea id="mem-cap" rows="2" placeholder="وصف أو قصة الصورة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2 text-sm"></textarea>
+          <textarea id="mem-cap" rows="2" placeholder="وصف أو قصة الصورة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2"></textarea>
           <button onclick="saveMemory()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">حفظ الذكرى</button>
         </div>`);
     }
@@ -1163,9 +1416,10 @@
         id: Date.now(), title,
         year: document.getElementById('mem-year').value.trim() || new Date().getFullYear(),
         occasion: document.getElementById('mem-occ').value.trim() || 'عامة',
-        img: document.getElementById('mem-url').value.trim(),
+        img: pendingImages.memory || '',
         caption: document.getElementById('mem-cap').value.trim(),
       }));
+      clearPendingImage('memory', 'mem-img-preview');
       closeModal(); showToast('تمت إضافة الذكرى للألبوم'); renderSection();
     }
 
@@ -1310,23 +1564,34 @@
         )}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           ${allEntries.map((m) => `
-            <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800">
-              <div class="font-extrabold text-sm text-olive dark:text-gold">${escapeHtml(m.name)}</div>
-              <div class="text-xs text-stone-500 mt-1">${escapeHtml(m.relation || (m.isAdmin ? 'مدير العائلة' : 'عضو'))} ${m.city ? '• ' + escapeHtml(m.city) : ''}</div>
-              ${m.job ? `<div class="text-xs mt-1">المهنة: ${escapeHtml(m.job)}</div>` : ''}
-              ${m.phone ? `<div class="text-xs mt-1">التواصل: ${escapeHtml(m.phone)}</div>` : ''}
+            <div class="bg-white dark:bg-[#1C241B] rounded-3xl p-4 border border-beige dark:border-stone-800 flex items-start gap-3">
+              <div class="w-12 h-12 rounded-2xl overflow-hidden bg-olive/10 border border-gold/40 flex items-center justify-center shrink-0">
+                ${m.photo ? `<img src="${m.photo}" class="w-full h-full object-cover" />` : `<i data-lucide="user" class="w-5 h-5 text-olive dark:text-gold"></i>`}
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-olive dark:text-gold truncate">${escapeHtml(m.name)}</div>
+                <div class="text-xs text-stone-500 mt-0.5">${escapeHtml(m.relation || (m.isAdmin ? 'مدير العائلة' : 'عضو'))} ${m.city ? '• ' + escapeHtml(m.city) : ''}</div>
+                ${m.job ? `<div class="text-xs mt-1">المهنة: ${escapeHtml(m.job)}</div>` : ''}
+                ${m.phone ? `<div class="text-xs mt-1">التواصل: ${escapeHtml(m.phone)}</div>` : ''}
+              </div>
             </div>`).join('')}
         </div>
       `;
     }
     function openAddDirModal() {
+      clearPendingImage('dirPhoto', 'dir-img-preview');
       openModal('إضافة معلومات للدليل', `
         <div class="space-y-3">
-          <input id="dr-name" type="text" value="${escapeHtml(session.userName)}" placeholder="الاسم" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-          <input id="dr-rel" type="text" placeholder="صلة القرابة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-          <input id="dr-city" type="text" placeholder="المدينة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-          <input id="dr-job" type="text" placeholder="المهنة / التخصص" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
-          <input id="dr-phone" type="text" placeholder="رقم التواصل (اختياري)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5 text-sm" />
+          <div id="dir-img-preview" class="hidden flex justify-center"></div>
+          <label class="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-beige dark:bg-stone-800 border border-dashed border-gold text-olive dark:text-gold text-xs font-bold cursor-pointer">
+            <i data-lucide="image-plus" class="w-4 h-4"></i> صورة شخصية من الاستديو (اختياري)
+            <input type="file" accept="image/*" class="hidden" onchange="handleImageFile(this,'dirPhoto','dir-img-preview',256,0.75)" />
+          </label>
+          <input id="dr-name" type="text" value="${escapeHtml(session.userName)}" placeholder="الاسم" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="dr-rel" type="text" placeholder="صلة القرابة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="dr-city" type="text" placeholder="المدينة" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="dr-job" type="text" placeholder="المهنة / التخصص" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
+          <input id="dr-phone" type="text" placeholder="رقم التواصل (اختياري)" class="w-full rounded-xl bg-cream dark:bg-stone-800 border border-stone-200 dark:border-stone-700 px-3 py-2.5" />
           <button onclick="saveDir()" class="w-full py-2.5 rounded-xl bg-olive text-gold font-bold text-sm">حفظ في الدليل</button>
         </div>`);
     }
@@ -1334,11 +1599,13 @@
       const name = document.getElementById('dr-name').value.trim();
       if (!name) return;
       updateCurrentFamily((fam) => fam.directory.unshift({
-        name, relation: document.getElementById('dr-rel').value.trim(),
+        name, photo: pendingImages.dirPhoto || '',
+        relation: document.getElementById('dr-rel').value.trim(),
         city: document.getElementById('dr-city').value.trim(),
         job: document.getElementById('dr-job').value.trim(),
         phone: document.getElementById('dr-phone').value.trim(),
       }));
+      clearPendingImage('dirPhoto', 'dir-img-preview');
       closeModal(); showToast('تمت الإضافة للدليل'); renderSection();
     }
 
@@ -1580,7 +1847,64 @@
     // =========================================================
     // 7. Boot
     // =========================================================
+    function initAppIconAndManifest() {
+      // رسم أيقونة البيت (Canvas) لتعمل بشكل مثالي على iOS و Android عند الإضافة للشاشة الرئيسية
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#556B2F';
+      ctx.fillRect(0, 0, size, size);
+      // إطار ذهبي داخلي خفيف
+      ctx.strokeStyle = 'rgba(200,169,81,0.55)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.roundRect(28, 28, size - 56, size - 56, 84);
+      ctx.stroke();
+      // علامة البيت باللون الذهبي
+      ctx.strokeStyle = '#C8A951';
+      ctx.lineWidth = 28;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(122, 266);
+      ctx.lineTo(256, 146);
+      ctx.lineTo(390, 266);
+      ctx.lineTo(390, 382);
+      ctx.quadraticCurveTo(390, 404, 368, 404);
+      ctx.lineTo(144, 404);
+      ctx.quadraticCurveTo(122, 404, 122, 382);
+      ctx.closePath();
+      ctx.stroke();
+      // باب البيت
+      ctx.beginPath();
+      ctx.moveTo(212, 404);
+      ctx.lineTo(212, 314);
+      ctx.quadraticCurveTo(212, 298, 228, 298);
+      ctx.lineTo(284, 298);
+      ctx.quadraticCurveTo(300, 298, 300, 314);
+      ctx.lineTo(300, 404);
+      ctx.stroke();
+      const iconUrl = c.toDataURL('image/png');
+      const appleLink = document.getElementById('apple-icon');
+      if (appleLink) appleLink.href = iconUrl;
+      const manifest = {
+        name: 'لمتنا',
+        short_name: 'لمتنا',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#556B2F',
+        theme_color: '#556B2F',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+      };
+      const mLink = document.createElement('link');
+      mLink.rel = 'manifest';
+      mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+      document.head.appendChild(mLink);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      initAppIconAndManifest();
       if (localStorage.getItem('lammatna_theme') === 'dark') {
         document.documentElement.classList.add('dark');
         document.querySelectorAll('.theme-icon-lucide').forEach((el) => el.setAttribute('data-lucide', 'sun'));
