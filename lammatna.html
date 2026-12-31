@@ -367,6 +367,7 @@
 
     const STORAGE_KEY_FAMILIES = 'lammatna_families_v2';
     const STORAGE_KEY_SESSION = 'lammatna_session_v2';
+    const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbweIRTvXt-sbI9aXRINcaA_OwACkUa45UoLZ1e8nwsPWMjzSH46gbi2ZkBFgegc3Mg8/exec';
 
     let session = null; // { code, userName, isAdmin }
     let currentSection = 'home';
@@ -431,6 +432,38 @@
       if (!session || !all[session.code]) return;
       updater(all[session.code]);
       saveAllFamilies(all);
+      // مزامنة تلقائية في الخلفية مع جدول Google Sheets
+      pushFamilyToCloud(session.code, all[session.code]);
+    }
+
+    async function pushFamilyToCloud(code, data) {
+      if (!CLOUD_API_URL) return;
+      try {
+        await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ code, data }),
+        });
+      } catch (err) {
+        console.warn('Cloud sync failed:', err);
+      }
+    }
+
+    async function pullFamilyFromCloud(code) {
+      if (!CLOUD_API_URL) return null;
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?code=${encodeURIComponent(code)}`);
+        const json = await res.json();
+        if (json && json.ok && json.data) {
+          const all = loadAllFamilies();
+          all[code] = json.data;
+          saveAllFamilies(all);
+          return json.data;
+        }
+      } catch (err) {
+        console.warn('Cloud fetch failed:', err);
+      }
+      return null;
     }
 
     function createEmptyFamilyObject(name, code, adminPin, adminName) {
@@ -674,10 +707,55 @@
 
       all[code] = createEmptyFamilyObject(familyName, code, pin, userName);
       saveAllFamilies(all);
+      pushFamilyToCloud(code, all[code]);
 
       session = { code, userName, isAdmin: true };
       localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
-      showToast(`تم إنشاء عائلة «${familyName}» بنجاح! كودكم: ${code}`);
+      showToast(`تم إنشاء عائلة «${familyName}» وحفظها سحابياً! كودكم: ${code}`);
+      enterApp();
+    }
+
+    async function handleJoinFamily(e) {
+      e.preventDefault();
+      const userName = document.getElementById('join-name').value.trim();
+      const code = document.getElementById('join-code').value.trim().toUpperCase();
+      const pin = document.getElementById('join-pin').value.trim();
+      const all = loadAllFamilies();
+      let fam = all[code];
+
+      if (!fam) {
+        showToast('جاري البحث عن كود العائلة في السحابة...');
+        fam = await pullFamilyFromCloud(code);
+      }
+
+      if (!fam) {
+        return showToast('كود العائلة غير موجود. تأكد من الكود أو أنشئ عائلة جديدة.', 'error');
+      }
+
+      const isAdmin = Boolean(pin && pin === fam.adminPin);
+      if (pin && !isAdmin) {
+        return showToast('رمز الإدارة السري (PIN) غير صحيح', 'error');
+      }
+
+      const updatedAll = loadAllFamilies();
+      const targetFam = updatedAll[code] || fam;
+      const existing = targetFam.members.find((m) => m.name === userName);
+      if (!existing) {
+        targetFam.members.push({ name: userName, isAdmin, joinedAt: new Date().toISOString(), city: '', job: '', phone: '', relation: '' });
+        updatedAll[code] = targetFam;
+        saveAllFamilies(updatedAll);
+        session = { code, userName, isAdmin };
+        pushNotification('members', `انضم عضو جديد إلى العائلة: ${userName}`);
+      } else {
+        if (isAdmin) existing.isAdmin = true;
+        updatedAll[code] = targetFam;
+        saveAllFamilies(updatedAll);
+        pushFamilyToCloud(code, targetFam);
+        session = { code, userName, isAdmin: isAdmin || existing.isAdmin };
+      }
+
+      localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(session));
+      showToast(`أهلاً بك يا ${userName} في ${targetFam.name}`);
       enterApp();
     }
 
